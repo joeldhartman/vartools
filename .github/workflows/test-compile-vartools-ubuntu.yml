@@ -10,6 +10,22 @@ jobs:
     if: true
     steps:
       - uses: actions/checkout@v3
+      # The tree ships pre-generated autotools output (configure,
+      # aclocal.m4, config.h.in, */Makefile.in) and defines no
+      # AM_MAINTAINER_MODE, so automake's rebuild rules are always
+      # live.  On a fresh checkout the tracked configure.ac/*.am/*.m4
+      # can land with mtimes newer than the generated files, and `make`
+      # then tries to re-run aclocal/automake/autoconf -- which aren't
+      # installed on the runner (exit 127).  Bump the generated files'
+      # mtimes in dependency order so make treats them as up to date
+      # and builds the committed output as-is.
+      - name: Refresh autotools timestamps
+        run: |
+          touch aclocal.m4
+          sleep 1
+          touch configure config.h.in
+          sleep 1
+          find . -name 'Makefile.in' -exec touch {} +
       - name: Update apt-get
         run: sudo apt-get update
       - name: Install gfortran
