@@ -297,6 +297,9 @@ FILE *ExecMatchOpenCommand(char *open_command_str, char *infilename)
   if((return_pipe = popen(execcommand,"r")) == NULL) {
     vt_error2(ERR_CANNOTOPEN,execcommand);
   }
+  /* popen has copied the command into the spawned shell; the local buffer
+     is no longer needed and would otherwise leak on every opened file. */
+  free(execcommand);
   return return_pipe;
 }
 

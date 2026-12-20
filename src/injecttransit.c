@@ -227,4 +227,9 @@ void doinjecttransit(int N, double *t, double *mag, double *sig, int lc, int lcr
 
   if(c->omodel)
     fclose(outfile);
+
+  /* delmag/phase are per-call scratch buffers; free them (previously leaked
+     N doubles each on every injection). */
+  free(delmag);
+  free(phase);
 }

@@ -537,6 +537,7 @@ void microlens(double *t, double *mag, double *sig, int N, int lc, int threadid,
   free(ia);
   free(y);
   free(initialstep);
+  free(mag_cpy);
   for(j=0;j<=nvar;j++)
     free(p[j]);
   free(p);

@@ -2159,6 +2159,7 @@ int ParseNonlinfitCommand(int *iret, int argc, char **argv, ProgramData *p,
     }
 
     free(tmpstring);
+    tmpstring = NULL;
 
     c->N_mcmc_chain_stats = Nstat;
 
@@ -2188,6 +2189,10 @@ int ParseNonlinfitCommand(int *iret, int argc, char **argv, ProgramData *p,
     free(linfit_args);
   }
 
+  /* tmpstring is only freed above on the DEMCMC chainstats path (where it
+     is set to NULL); free it here for the amoeba path so it does not leak
+     in library mode.  free(NULL) is a no-op for the DEMCMC case. */
+  if (tmpstring != NULL) free(tmpstring);
 
   *iret = i;
   return 0;
