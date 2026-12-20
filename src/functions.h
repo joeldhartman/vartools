@@ -307,6 +307,7 @@ double fitpoly(int N, double *x, double *y, double *sig, int order,
 void vsort_generic(int N, int isreverse, int *index, int Nms, mysort_generic_struct *s);
 void printinputlcformat(ProgramData *p, FILE *outfile);
 void InitCommands(ProgramData *p, Command *c);
+void FreeCommands(ProgramData *p, Command *c);
 int ParseStatsCommand(int *iret, int argc, char **argv, ProgramData *p, _Stats *s);
 int ParseLinfitCommand(int *iret, int argc, char **argv, ProgramData *p,
 		       _Linfit *c, Command *cs);
@@ -472,6 +473,7 @@ void SetupMatchCommandVariables(_MatchCommand *m, ProgramData *p);
 int ParseMatchCommand(int *iret, int argc, char **argv, ProgramData *p, _MatchCommand *m, int cn);
 void InitMatchCommand(ProgramData *p, _MatchCommand *m, int lc, int threadid);
 void RunMatchCommand(ProgramData *p, _MatchCommand *m, int lc, int threadid);
+void FreeMatchData(_MatchCommand *m, _MatchData *md);
 int ParseLineToColumns_testskip(char *line, char **cols, int maxcols, int Nskipchar, char *skipchars);
 int ParseLineToColumnsDelimString_testskip(char *line, char **cols, int maxcols, int Nskipchar, char *skipchars, char *delim);
 int ParseLineToColumnsDelimChar_testskip(char *line, char **cols, int maxcols, int Nskipchar, char *skipchars, char delim);

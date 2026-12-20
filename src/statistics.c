@@ -1146,6 +1146,9 @@ int ParseStatsCommand(int *iret, int argc, char **argv, ProgramData *p, _Stats *
   s->usemask = 0;
   s->maskvarname = NULL;
   s->maskvar = NULL;
+  /* pctval is only allocated when a pct/wpct statistic is requested; NULL-init
+     so teardown can free it unconditionally with a non-NULL guard. */
+  s->pctval = NULL;
   while(argv[i][j] != '\0') {
     if(argv[i][j] == ',')
       Nvar++;

@@ -407,47 +407,57 @@ int vartools_process_lc(ProgramData       *p,
 }
 
 
-/* Only the command owns these work arrays. The period in list mode is
-   allocated by the input-list registry. */
-static void free_bls_fix_per(_BlsFixPer *bls, int slots)
+/* Free the per-command scalar-result backing arrays that MemAllocScalarData
+   (initcommands.c) allocated into every registered p->ScalarData[].dataptr, and
+   the registry array itself.  dataptr is the ADDRESS of a command/variable
+   field (e.g. &WWZ->max_z, &linfit->chi2out, &nonlinfit->param_outvals), so the
+   backing is *dataptr; MemAllocScalarData sized it to the same `Nthreads` that
+   InitCommands passed (== FreeCommands' `slots`).  Nc<=0 is a flat Nthreads
+   vector (STRING: Nthreads nested rows); Nc>0 is an [Nthreads][Nc] 2-D array
+   (STRING: a third nested level).  This must run BEFORE FreeCommands frees the
+   owning command structs (the field holding the backing pointer lives inside
+   them) and before the DefinedVariables loop frees var->dataptr (for scalar
+   _Variables, s->dataptr == var->dataptr -- distinct allocations, but freeing
+   the latter first would dangle s->dataptr).  No command destructor frees these
+   backings, and the python/R close paths do not free their registered fields,
+   so this is the sole owner. */
+static void FreeScalarData(ProgramData *p, int Nthreads)
 {
-  int i;
-
-  for (i = 0; i < slots; i++) {
-    free(bls->u[i]);
-    free(bls->v[i]);
-    if (bls->pertype != PERTYPE_SPECIFIED)
-      free(bls->period[i]);
+  int i, j, k;
+  for (i = 0; i < p->NScalarData; i++) {
+    _ScalarData *s = &(p->ScalarData[i]);
+    int Nc = s->Ncolumns;
+    if (s->dataptr == NULL) continue;
+    if (Nc <= 0) {
+      if (s->datatype == VARTOOLS_TYPE_STRING) {
+        char **sp = *((char ***) s->dataptr);
+        if (sp) {
+          for (j = 0; j < Nthreads; j++) free(sp[j]);
+          free(sp);
+        }
+      } else {
+        free(*((void **) s->dataptr));
+      }
+    } else {
+      if (s->datatype == VARTOOLS_TYPE_STRING) {
+        char ***sp = *((char ****) s->dataptr);
+        if (sp) {
+          for (j = 0; j < Nthreads; j++) {
+            for (k = 0; k < Nc; k++) free(sp[j][k]);
+            free(sp[j]);
+          }
+          free(sp);
+        }
+      } else {
+        void **rows = *((void ***) s->dataptr);
+        if (rows) {
+          for (j = 0; j < Nthreads; j++) free(rows[j]);
+          free(rows);
+        }
+      }
+    }
   }
-  if (bls->pertype != PERTYPE_SPECIFIED)
-    free(bls->period);
-  free(bls->u);
-  free(bls->v);
-  free(bls->sizeuv);
-  free(bls->bpow);
-  free(bls->bt0);
-  free(bls->sde);
-  free(bls->snval);
-  free(bls->depth);
-  free(bls->qtran);
-  free(bls->chisqrplus);
-  free(bls->chisqrminus);
-  free(bls->meanmagval);
-  free(bls->fraconenight);
-  free(bls->i1);
-  free(bls->i2);
-  free(bls->i1_ph);
-  free(bls->i2_ph);
-  free(bls->nt);
-  free(bls->Nt);
-  free(bls->Nbefore);
-  free(bls->Nafter);
-  free(bls->rednoise);
-  free(bls->whitenoise);
-  free(bls->sigtopink);
-  free(bls->qingress);
-  free(bls->OOTmag);
-  free(bls);
+  if (p->NScalarData) free(p->ScalarData);
 }
 
 /* ---------------------------------------------------------------------------
@@ -459,10 +469,24 @@ static void free_bls_fix_per(_BlsFixPer *bls, int slots)
 void vartools_free_pipeline(ProgramData *p)
 {
   _PipelineState *s;
-  int i;
+  int i, slots;
 
   if (!p) return;
   s = (_PipelineState *) p;
+
+  /* Number of per-light-curve buffers actually allocated at setup (mirrors the
+     InitCommands `Nlcs` local and the FreeCommands `slots`): p->Nlcs only in
+     read-all mode, otherwise 1 (or Nproc_allow when built with threads).  With
+     -copylc, p->Nlcs is inflated by the copy factor while the per-slot buffers
+     are NOT, so loops over p->Nlcs would over-read fixed-size-slots arrays. */
+  slots = 1;
+  if (p->readallflag && !p->headeronly && !p->inputlistformat &&
+      !p->showinputlcformat)
+    slots = p->Nlcs;
+#ifdef PARALLEL
+  else
+    slots = p->Nproc_allow;
+#endif
 
   /* Clear the global error context. */
   vartools_error_set_pipeline_context(NULL);
@@ -487,21 +511,12 @@ void vartools_free_pipeline(ProgramData *p)
   if (!s->lc_allocation_failed)
     FreeDataFromLightCurve(p);
 
-  for (i = 0; i < p->Ncommands; i++) {
-    if (s->c[i].cnum == CNUM_FIXPERBLS) {
-      int slots = 1;
-      if (p->readallflag && !p->headeronly && !p->inputlistformat &&
-          !p->showinputlcformat)
-        slots = p->Nlcs;
-#ifdef PARALLEL
-      else
-        slots = p->Nproc_allow;
-#endif
-      free_bls_fix_per(s->c[i].BlsFixPer, slots);
-    } else if (s->c[i].cnum == CNUM_MEDIANFILTER) {
-      free(s->c[i].MedianFilter);
-    }
-  }
+  /* Free the scalar-result backings while the owning command structs are still
+     alive (must precede FreeCommands and the DefinedVariables loop below). */
+  FreeScalarData(p, slots);
+
+  /* Per-command heap teardown (cnum-dispatched; see initcommands.c). */
+  FreeCommands(p, s->c);
 
   for (i = 0; i < p->NDefinedVariables; i++) {
     _Variable *var = p->DefinedVariables[i];
@@ -540,11 +555,39 @@ void vartools_free_pipeline(ProgramData *p)
   free(p->NJD);
   free(p->is_inputlc_fits);
   free(p->skipfaillc);
-  for (i = 0; i < p->Nlcs; i++) {
+  /* fits_header_adds holds `slots` entries (see above), not p->Nlcs. */
+  for (i = 0; i < slots; i++) {
     free(p->fits_header_adds[i].hdrterms);
     free(p->fits_header_adds[i].delterms);
   }
   free(p->fits_header_adds);
+
+  /* -copylc bookkeeping (allocated in CreateCopyLCCommand and SetupLCCopies
+     only when copy commands exist; not all NULL-initialised, so gate on the
+     count rather than testing each pointer). */
+  if (p->Ncopycommands > 0) {
+    free(p->Ncopies);
+    free(p->copy_cnum);
+    free(p->copycommand_index);
+    free(p->is_lc_ready);
+    free(p->copy_origlc_index);
+    free(p->start_cnum);
+  }
+
+  /* Program-level if/elif/else/fi runtime stack: one _IfStack per slot,
+     allocated in InitCommands when p->isifcommands (sized like FreeCommands'
+     `slots`).  Each _IfStack's IfPtrs entries alias the per-command _IfStruct
+     freed by free_if, so free only the stack's own arrays, not the elements. */
+  if (p->isifcommands) {
+    for (i = 0; i < slots; i++) {
+      if (p->IfStack[i] != NULL) {
+        free(p->IfStack[i]->IfPtrs);
+        free(p->IfStack[i]->istrue);
+        free(p->IfStack[i]);
+      }
+    }
+    free(p->IfStack);
+  }
 
   free(s->c);
   free(s);

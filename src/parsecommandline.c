@@ -47,7 +47,13 @@ void increaseNcommands(ProgramData *p, Command **c)
     {
       p->sizecommandvector += INITCOMMANDSIZE;
       *c = (Command *) realloc(*c,p->sizecommandvector * sizeof(Command));
-      for(i=p->Ncommands; i < p->sizecommandvector; i++) {
+      /* Start at Ncommands-1 (the just-added command), not Ncommands: realloc
+         does not zero, and the first new slot IS this command.  Starting at
+         Ncommands left that boundary command's require_sort/require_distinct/
+         N_setparam_expr/N_prior_vars/prior_var_* uninitialised on every
+         INITCOMMANDSIZE boundary (101st, 201st, ... command), which
+         FreeCommands->free_shared_params would then read as garbage. */
+      for(i=p->Ncommands-1; i < p->sizecommandvector; i++) {
 	(*c)[i].require_sort = 0;
 	(*c)[i].require_distinct = 0;
 	(*c)[i].N_setparam_expr = 0;
@@ -1097,6 +1103,15 @@ void parsecommandline(int argc, char **argv, ProgramData *p, Command **cptr)
 	  p->decorrflag = 1;
 	  if((c[cn].Decorr = (_Decorr *) malloc(sizeof(_Decorr))) == NULL)
 	    vt_error(ERR_MEMALLOC);
+	  /* The globaldecorr_* buffers are allocated later, only when global
+	     decorr files are read (ReadGlobalDecorr).  NULL-init them (and the
+	     size) so library-mode teardown can free them with a non-NULL guard
+	     whether or not that read ever ran. */
+	  c[cn].Decorr->size_globaldecorrvector = 0;
+	  c[cn].Decorr->globaldecorr_stringid = NULL;
+	  c[cn].Decorr->globaldecorr_stringid_idx = NULL;
+	  c[cn].Decorr->globaldecorr_JD = NULL;
+	  c[cn].Decorr->globaldecorr_terms = NULL;
 	  i++;
 	  if(i < argc)
 	    c[cn].Decorr->correctlc = atoi(argv[i]);
@@ -7619,6 +7634,7 @@ void parsecommandline(int argc, char **argv, ProgramData *p, Command **cptr)
 	  c[cn].Outputlcs->useoutnamecommand = 0;
 	  c[cn].Outputlcs->outnamecommand = NULL;
 	  c[cn].Outputlcs->descriptions = NULL;
+	  c[cn].Outputlcs->units = NULL;  /* so FreeCommands can free on non-NULL */
 	  c[cn].Outputlcs->namefrominlist = 0;
 	  c[cn].Outputlcs->inputlistoutnames = NULL;
 	  c[cn].Outputlcs->usechangesuffix = 0;
@@ -13861,6 +13877,7 @@ void parsecommandline(int argc, char **argv, ProgramData *p, Command **cptr)
 	    listcommands(argv[iterm],p);
 	  c[cn].Binlc->binvarstring = NULL;
 	  c[cn].Binlc->Nvar = 0;
+	  c[cn].Binlc->t0exprstring = NULL;  /* so FreeCommands can free on non-NULL */
 	  i++;
 	  if(i >= argc)
 	    listcommands(argv[iterm],p);

@@ -28,6 +28,9 @@ _CopyLC * CreateCopyLCCommand(ProgramData *p, char *argv, int cnum)
     vt_error(ERR_MEMALLOC);
   if((ret->SaveListData = (_SaveListData *) malloc(sizeof(_SaveListData))) == NULL)
     vt_error(ERR_MEMALLOC);
+  /* Allocated later in SetupLCCopies; NULL-init so teardown's free is safe
+     even if SetupLCCopies never ran. */
+  ret->lcid_tothreadid = NULL;
   ret->Ncopies = atoi(argv);
   if(ret->Ncopies <= 0) {
     vt_error2(ERR_INVALID_PARAMETERVALUE,"-copylc, Ncopies must be > 0");

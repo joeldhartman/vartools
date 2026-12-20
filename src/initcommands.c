@@ -18,6 +18,7 @@
 #include "commands.h"
 #include "programdata.h"
 #include "functions.h"
+#include "nonlinfit.h"  /* VARTOOLS_COVARIANCE_KERNEL_* for free_nonlinfit */
 
 void EvaluateInputListVariables(ProgramData *p, int Nlcs);
 
@@ -1869,4 +1870,2114 @@ void InitCommands(ProgramData *p, Command *c)
 
 
 
+}
+
+
+/* ===========================================================================
+ * FreeCommands
+ *
+ * Release all per-command heap allocations made by parsecommandline(),
+ * InitCommands() and the command run functions, at pipeline teardown
+ * (vartools_free_pipeline).  The standalone CLI never frees these -- the
+ * process simply exits -- so this path is exercised only by libvartools.
+ *
+ * IMPORTANT ownership rules (why this is a cnum-dispatched mirror and not a
+ * generic "free every pointer" sweep):
+ *   - The Command struct is NOT zero-initialised (increaseNcommands only sets
+ *     a handful of fields), so an unallocated pointer member holds garbage.
+ *     We must therefore free a member ONLY under the same condition that
+ *     allocated it -- mirroring InitCommands/parse exactly -- never "free if
+ *     non-NULL".
+ *   - Arrays registered through RegisterDataFromLightCurve /
+ *     RegisterDataFromInputList (address-of taken, e.g. Phase->T0,
+ *     Binlc->t0listval, Resample->tstart) are owned by the LC data registry
+ *     and freed by FreeDataFromLightCurve(); we must NOT touch them here.
+ *   - _Variable*, _Expression* and OutColumn* members point at objects owned
+ *     by the variable/expression/outcolumn machinery; not freed here.
+ *
+ * `slots` is the per-LC array length InitCommands used (see its Nlcs logic).
+ * ===========================================================================
+ */
+
+/* Shared per-command parameter machinery, allocated by parse_setparam_expr()
+   and parse_setparam_existingvariable() for whichever commands use the
+   VT_PARAM "expr"/"var" source forms.  Both counts are reliably zero-
+   initialised for every command (increaseNcommands / pipeline_api), so these
+   count-guarded loops are safe to run unconditionally.  The _Expression** and
+   _Variable** array *elements* are caller/registry-owned addresses; we free
+   only the arrays themselves and the strings we malloc'd.  (prior_var_
+   linkedcolumns is declared but never allocated anywhere, so it is left
+   alone.) */
+/* Free a [slots][*] 2-D array: every row (free(NULL) is a no-op) then the
+   row-pointer array.  void* so one helper serves double** and int** callers.
+   Used for the periodogram peak/whiten arrays, whose outer dimension is
+   InitCommands' Nlcs == FreeCommands' slots and whose rows are all allocated
+   together when the outer array is. */
+static void free_2d(void *arr2d, int slots)
+{
+  void **arr = (void **) arr2d;
+  int j;
+  if (!arr) return;
+  for (j = 0; j < slots; j++)
+    free(arr[j]);
+  free(arr);
+}
+
+static void free_shared_params(Command *c)
+{
+  int k;
+  for (k = 0; k < c->N_setparam_expr; k++)
+    free(c->setparam_EvalExprStrings[k]);
+  if (c->N_setparam_expr) {
+    free(c->setparam_EvalExprStrings);
+    free(c->setparam_EvalExpressions);
+  }
+  for (k = 0; k < c->N_prior_vars; k++)
+    free(c->prior_var_names[k]);
+  if (c->N_prior_vars) {
+    free(c->prior_var_datatypes);
+    free(c->prior_var_vectortypes);
+    free(c->prior_var_names);
+    free(c->prior_vars);
+  }
+  /* command_outcolumn_suffix is allocated for every command in
+     parsecommandline (either the -columnsuffix argument or an auto-generated
+     index string) and is never freed elsewhere. */
+  free(c->command_outcolumn_suffix);
+}
+
+/* -BLSFixPer: command-owned work arrays (period in list mode is registry-
+   owned and freed elsewhere).  u is calloc'd so u[i] is NULL for LCs never
+   processed -- free() of NULL is safe. */
+static void free_bls_fix_per(_BlsFixPer *bls, int slots)
+{
+  int i;
+
+  for (i = 0; i < slots; i++) {
+    free(bls->u[i]);
+    free(bls->v[i]);
+    if (bls->pertype != PERTYPE_SPECIFIED)
+      free(bls->period[i]);
+  }
+  if (bls->pertype != PERTYPE_SPECIFIED)
+    free(bls->period);
+  free(bls->u);
+  free(bls->v);
+  free(bls->sizeuv);
+  free(bls->bpow);
+  free(bls->bt0);
+  free(bls->sde);
+  free(bls->snval);
+  free(bls->depth);
+  free(bls->qtran);
+  free(bls->chisqrplus);
+  free(bls->chisqrminus);
+  free(bls->meanmagval);
+  free(bls->fraconenight);
+  free(bls->i1);
+  free(bls->i2);
+  free(bls->i1_ph);
+  free(bls->i2_ph);
+  free(bls->nt);
+  free(bls->Nt);
+  free(bls->Nbefore);
+  free(bls->Nafter);
+  free(bls->rednoise);
+  free(bls->whitenoise);
+  free(bls->sigtopink);
+  free(bls->qingress);
+  free(bls->OOTmag);
+  free(bls);
+}
+
+/* -LS */
+static void free_ls(_Ls *l, int slots)
+{
+  int j;
+  for (j = 0; j < slots; j++) {
+    free(l->peakperiods[j]);
+    free(l->peakvalues[j]);
+    free(l->peakFAP[j]);
+    free(l->SNRvalues[j]);
+  }
+  free(l->peakperiods);
+  free(l->peakvalues);
+  free(l->peakFAP);
+  free(l->SNRvalues);
+  free(l->minp_vals);
+  free(l->maxp_vals);
+  free(l->subsample_vals);
+  if (l->fixperiodSNR) {
+    free(l->fixperiodSNR_peakvalues);
+    free(l->fixperiodSNR_SNRvalues);
+    free(l->fixperiodSNR_FAPvalues);
+    if (l->fixperiodSNR_pertype != PERTYPE_SPECIFIED) {
+      for (j = 0; j < slots; j++)
+        free(l->fixperiodSNR_periods[j]);
+      free(l->fixperiodSNR_periods);
+    }
+  }
+  free(l);
+}
+
+/* -Phase: period is command-owned; T0 is registry-owned (not freed here). */
+static void free_phase(_Phase *ph, int slots)
+{
+  int j;
+  if (ph->pertype != PERTYPE_SPECIFIED) {
+    for (j = 0; j < slots; j++)
+      free(ph->period[j]);
+    free(ph->period);
+  }
+  if (ph->phasevarname)   /* reliably NULL-or-malloc'd in parsecommandline */
+    free(ph->phasevarname);
+  free(ph);
+}
+
+/* -binlc: binvarstring is reliably NULL-or-malloc'd; the per-variable arrays
+   are allocated (binlc.c) only when binvarstring is set, with Nvar entries.
+   binvars[] are borrowed _Variable* (not freed).  t0listval is registry-
+   owned.  t0exprstring exists only for T0source==PERTYPE_EXPR. */
+static void free_binlc(_Binlc *b)
+{
+  int k;
+  if (b->binvarstring) {
+    for (k = 0; k < b->Nvar; k++)
+      free(b->binvarnames[k]);
+    free(b->binvarnames);
+    free(b->binstats);
+    free(b->binvars);
+    free(b->pctval);
+    free(b->binvarstring);
+  }
+  if (b->t0exprstring)   /* NULL-initialised in parsecommandline */
+    free(b->t0exprstring);
+  free(b);
+}
+
+/* -resample: value arrays (tstart/tstop/Nresamp/delt/minsep) are registry-
+   owned (RegisterDataFromInputList) and freed elsewhere.  Only the
+   expression strings and the fixed-file buffers are command-owned.
+   NOTE: minsep_exprstring and the file-"list"-mode resample_filenames are
+   not yet freed here (their allocation conditions need a reliable guard);
+   tracked as a follow-up -- they only leak in rarely-used paths. */
+static void free_resample(_Resample *r)
+{
+  /* These are NULL-initialised in ParseResampleCommand, so a non-NULL test is
+     safe and does not depend on the *_source fields (which run paths mutate). */
+  if (r->tstart_exprstring)      free(r->tstart_exprstring);
+  if (r->tstop_exprstring)       free(r->tstop_exprstring);
+  if (r->delt_exprstring)        free(r->delt_exprstring);
+  if (r->Nresamp_exprstring)     free(r->Nresamp_exprstring);
+  if (r->minsep_exprstring)      free(r->minsep_exprstring);
+  if (r->resample_filename_fix)  free(r->resample_filename_fix);
+  if (r->t_resamp)               free(r->t_resamp);
+  /* file-"list"-mode resample_filenames[] is left to a later pass. */
+  free(r);
+}
+
+/* -o (CNUM_OUTPUTLCS).  The five parallel arrays (variables/varnames/
+   printfformats/descriptions/units) are allocated together whenever Nvar>0
+   by either the "allcols" path (analytic.c) or ParseOutputColumnFormat; each
+   element of varnames/printfformats/descriptions/units is a MAXLEN buffer,
+   while variables[] holds registry-owned _Variable* (not freed here).  All
+   five array pointers plus outnamecommand are NULL-initialised in the parser,
+   so a non-NULL test is safe.  inputlistoutnames is registry-owned
+   (RegisterDataFromInputList) and must NOT be freed. */
+static void free_outputlcs(_Outputlcs *o)
+{
+  int k;
+  for (k = 0; k < o->Nvar; k++) {
+    if (o->varnames)      free(o->varnames[k]);
+    if (o->printfformats) free(o->printfformats[k]);
+    if (o->descriptions)  free(o->descriptions[k]);
+    if (o->units)         free(o->units[k]);
+  }
+  if (o->variables)     free(o->variables);
+  if (o->varnames)      free(o->varnames);
+  if (o->printfformats) free(o->printfformats);
+  if (o->descriptions)  free(o->descriptions);
+  if (o->units)         free(o->units);
+  if (o->outnamecommand) free(o->outnamecommand);
+  free(o);
+}
+
+/* -PDM / -FTP / -matchedfilter are all memset-zeroed at parse, so every
+   unallocated pointer is NULL and plain free() (a no-op on NULL) is safe --
+   no need to mirror allocation conditions.  The _Variable and _Expression
+   parameter sources, the fixperiodSNR OutColumns, the maskvars, and FTP's
+   registry-owned template_filenames[] are owned elsewhere and NOT freed. */
+static void free_pdm(_PDM *c, int slots)
+{
+  free_2d(c->peakperiods, slots);
+  free_2d(c->peakvalues, slots);
+  free_2d(c->peakSNR, slots);
+  free_2d(c->peakFAP, slots);
+  free_2d(c->avetheta_whiten, slots);
+  free_2d(c->rmstheta_whiten, slots);
+  free_2d(c->fixperiodSNR_periods, slots);
+  free(c->avetheta);
+  free(c->rmstheta);
+  free(c->minp_vals);
+  free(c->maxp_vals);
+  free(c->subsample_vals);
+  free(c->finetune_vals);
+  free(c->Nbin_vals);
+  free(c->Nc_vals);
+  free(c->dphi_vals);
+  free(c->fixperiodSNR_peakvalues);
+  free(c->fixperiodSNR_peakSNR);
+  free(c->fixperiodSNR_peakFAP);
+  free(c);
+}
+
+static void free_ftp(_FTP *c, int slots)
+{
+  free_2d(c->peakperiods, slots);
+  free_2d(c->peakvalues, slots);
+  free_2d(c->peakSNR, slots);
+  free_2d(c->peakNegAmp, slots);
+  free_2d(c->peakTheta, slots);
+  free_2d(c->peakFAP, slots);
+  free_2d(c->avepower_whiten, slots);
+  free_2d(c->rmspower_whiten, slots);
+  free_2d(c->fixperiodSNR_periods, slots);
+  free(c->avepower);
+  free(c->rmspower);
+  free(c->minp_vals);
+  free(c->maxp_vals);
+  free(c->subsample_vals);
+  free(c->finetune_vals);
+  free(c->fixperiodSNR_peakvalues);
+  free(c->fixperiodSNR_peakSNR);
+  free(c->fixperiodSNR_peakNegAmp);
+  free(c->fixperiodSNR_peakTheta);
+  free(c->fixperiodSNR_peakFAP);
+  free(c->cn);
+  free(c->sn);
+  free(c->cn_source);
+  free(c->sn_source);
+  free(c->cn_lit);
+  free(c->sn_lit);
+  free(c->cn_var);   /* array only; the _Variable* elements are machinery-owned */
+  free(c->sn_var);
+  free(c->cn_expr);  /* array only; the _Expression* elements are machinery-owned */
+  free(c->sn_expr);
+  free(c->template_path);
+  free(c);
+}
+
+static void free_matchedfilter(_MatchedFilter *c, int slots)
+{
+  int k;
+  free_2d(c->peaktimes, slots);
+  free_2d(c->peakSNR, slots);
+  free_2d(c->peakamps, slots);
+  free(c->mean_snr);
+  free(c->rms_snr);
+  for (k = 0; k < 3; k++)
+    free(c->p[k].vals);
+  free(c->support.vals);
+  free(c->min_sep.vals);
+  free(c->file_path);
+  free(c->file_t);
+  free(c->file_g);
+  free(c->expr_string);
+  free(c->expr_varname);
+  free(c);
+}
+
+/* -aov / -aov_harm.  Structs are not zero-initialised, so these mirror the
+   CNUM_AOV / CNUM_HARMAOV allocations in InitCommands: the peak and whiten
+   2-D arrays and the *_vals 1-D arrays are allocated unconditionally (the
+   whiten arrays too, regardless of the whiten flag); the fixperiodSNR arrays
+   only when that option is set, and the resolved-period 2-D array only when
+   the period is not caller-SPECIFIED.  _Variable/_Expression sources, the
+   fixperiodSNR OutColumn and the maskvar are machinery-owned, not freed. */
+static void free_aov(_Aov *c, int slots)
+{
+  free_2d(c->peakperiods, slots);
+  free_2d(c->peakvalues, slots);
+  free_2d(c->peakSNR, slots);
+  free_2d(c->peakFAP, slots);
+  free_2d(c->aveaov_whiten, slots);
+  free_2d(c->rmsaov_whiten, slots);
+  free(c->aveaov);
+  free(c->rmsaov);
+  free(c->minp_vals);
+  free(c->maxp_vals);
+  free(c->subsample_vals);
+  free(c->finetune_vals);
+  free(c->Nbin_vals);
+  if (c->fixperiodSNR) {
+    free(c->fixperiodSNR_peakvalues);
+    free(c->fixperiodSNR_peakSNR);
+    free(c->fixperiodSNR_peakFAP);
+    if (c->fixperiodSNR_pertype != PERTYPE_SPECIFIED)
+      free_2d(c->fixperiodSNR_periods, slots);
+  }
+  free(c);
+}
+
+static void free_aov_harm(_AovHarm *c, int slots)
+{
+  free_2d(c->peakperiods, slots);
+  free_2d(c->peakvalues, slots);
+  free_2d(c->peakSNR, slots);
+  free_2d(c->peakFAP, slots);
+  free_2d(c->peakNharm, slots);
+  free_2d(c->aveaov_whiten, slots);
+  free_2d(c->rmsaov_whiten, slots);
+  free(c->aveaov);
+  free(c->rmsaov);
+  free(c->minp_vals);
+  free(c->maxp_vals);
+  free(c->subsample_vals);
+  free(c->finetune_vals);
+  free(c->Nharm_vals);
+  if (c->fixperiodSNR) {
+    free(c->fixperiodSNR_peakvalues);
+    free(c->fixperiodSNR_peakSNR);
+    free(c->fixperiodSNR_peakFAP);
+    if (c->fixperiodSNR_pertype != PERTYPE_SPECIFIED)
+      free_2d(c->fixperiodSNR_periods, slots);
+  }
+  free(c);
+}
+
+/* -dftclean.  Not zero-initialised; mirrors CNUM_DFTCLEAN in InitCommands.
+   The six outer peak 2-D arrays are allocated unconditionally, but their rows
+   only when Npeaks_dirty / Npeaks_clean > 0 (the outer array elements are
+   otherwise uninitialised), so the row frees are gated on the same counts.
+   maskvar is machinery-owned. */
+static void free_dftclean(_Dftclean *c, int slots)
+{
+  int j;
+  if (c->Npeaks_dirty > 0)
+    for (j = 0; j < slots; j++) {
+      free(c->peakfreqs_dirty[j]);
+      free(c->peakpows_dirty[j]);
+      free(c->SNR_dirty[j]);
+    }
+  free(c->peakfreqs_dirty);
+  free(c->peakpows_dirty);
+  free(c->SNR_dirty);
+  if (c->Npeaks_clean > 0)
+    for (j = 0; j < slots; j++) {
+      free(c->peakfreqs_clean[j]);
+      free(c->peakpows_clean[j]);
+      free(c->SNR_clean[j]);
+    }
+  free(c->peakfreqs_clean);
+  free(c->peakpows_clean);
+  free(c->SNR_clean);
+  free(c->aveper_dirty);
+  free(c->stdper_dirty);
+  free(c->aveper_noclip_dirty);
+  free(c->stdper_noclip_dirty);
+  free(c->aveper_clean);
+  free(c->stdper_clean);
+  free(c->aveper_noclip_clean);
+  free(c->stdper_noclip_clean);
+  free(c);
+}
+
+/* -Killharm / -harmonicfilter.  Not zero-initialised; mirrors CNUM_KILLHARM
+   in InitCommands plus the parse-time fixedperiods allocation.
+     - periods[slots][Nper] is command-owned for every pertype EXCEPT
+       PERTYPE_SPECIFIED (list mode), where it is registry-owned
+       (RegisterDataFromInputList) and must NOT be freed.
+     - subharmA/B and harmA/B are 3-D [slots][Nper][Nsubharm|Nharm];
+       fundA/B and amp are 2-D [slots][Nper]; mean is 1-D [slots].  All are
+       allocated unconditionally in InitCommands.
+     - the fixedperiods family is parse-allocated only for PERTYPE_FIX; the
+       fixedperiods_var/_expr array *elements* are machinery-owned, so only
+       the arrays themselves are freed. */
+static void free_killharm(_Killharm *c, int slots)
+{
+  int j, k;
+  if (c->pertype != PERTYPE_SPECIFIED)
+    free_2d(c->periods, slots);
+  for (j = 0; j < slots; j++) {
+    for (k = 0; k < c->Nper; k++) {
+      free(c->subharmA[j][k]);
+      free(c->subharmB[j][k]);
+      free(c->harmA[j][k]);
+      free(c->harmB[j][k]);
+    }
+    free(c->subharmA[j]);
+    free(c->subharmB[j]);
+    free(c->harmA[j]);
+    free(c->harmB[j]);
+    free(c->fundA[j]);
+    free(c->fundB[j]);
+    free(c->amp[j]);
+  }
+  free(c->subharmA);
+  free(c->subharmB);
+  free(c->harmA);
+  free(c->harmB);
+  free(c->fundA);
+  free(c->fundB);
+  free(c->amp);
+  free(c->mean);
+  if (c->pertype == PERTYPE_FIX) {
+    free(c->fixedperiods);
+    free(c->fixedperiods_source);
+    free(c->fixedperiods_var);
+    free(c->fixedperiods_expr);
+  }
+  free(c);
+}
+
+/* -Injectharm.  Not zero-initialised; mirrors CNUM_INJECTHARM in InitCommands
+   plus the parse-time harmonic/subharmonic parameter allocation.
+     - periods[slots][1] is command-owned unless PERTYPE_SPECIFIED (list mode,
+       registry-owned).  periodinject[slots] and the harm_amp/harm_phase
+       [slots][Nharm+1] rows are always allocated; the subharm_amp/subharm_phase
+       outer arrays are always allocated but their rows only when Nsubharm>0.
+     - the harm_* parameter arrays (size Nharm+1) are always parse-allocated;
+       the subharm_* arrays only when Nsubharm>0.  The _var/_expr arrays hold
+       machinery-owned pointers and the *spec arrays hold registry-owned
+       per-harmonic vectors (RegisterDataFromInputList), so only the arrays
+       themselves are freed.  fixperiod_var/_expr are machinery-owned. */
+static void free_injectharm(_Injectharm *c, int slots)
+{
+  int j;
+  if (c->pertype != PERTYPE_SPECIFIED)
+    free_2d(c->periods, slots);
+  free(c->periodinject);
+  for (j = 0; j < slots; j++) {
+    free(c->harm_amp[j]);
+    free(c->harm_phase[j]);
+    if (c->Nsubharm > 0) {
+      free(c->subharm_amp[j]);
+      free(c->subharm_phase[j]);
+    }
+  }
+  free(c->harm_amp);
+  free(c->harm_phase);
+  free(c->subharm_amp);
+  free(c->subharm_phase);
+  free(c->harm_amptype);
+  free(c->harm_amprel);
+  free(c->harm_ampfix);
+  free(c->harm_ampfix_source);
+  free(c->harm_ampfix_var);
+  free(c->harm_ampfix_expr);
+  free(c->harm_ampspec);
+  free(c->harm_minamp);
+  free(c->harm_maxamp);
+  free(c->harm_phasetype);
+  free(c->harm_phaserel);
+  free(c->harm_phasefix);
+  free(c->harm_phasefix_source);
+  free(c->harm_phasefix_var);
+  free(c->harm_phasefix_expr);
+  free(c->harm_phasespec);
+  if (c->Nsubharm > 0) {
+    free(c->subharm_amptype);
+    free(c->subharm_amprel);
+    free(c->subharm_ampfix);
+    free(c->subharm_ampspec);
+    free(c->subharm_minamp);
+    free(c->subharm_maxamp);
+    free(c->subharm_phasetype);
+    free(c->subharm_phaserel);
+    free(c->subharm_phasefix);
+    free(c->subharm_ampfix_source);
+    free(c->subharm_ampfix_var);
+    free(c->subharm_ampfix_expr);
+    free(c->subharm_phasefix_source);
+    free(c->subharm_phasefix_var);
+    free(c->subharm_phasefix_expr);
+    free(c->subharm_phasespec);
+  }
+  free(c);
+}
+
+/* --- Statistics / fitting commands.  Each allocates per-LC result arrays in
+   InitCommands (1-D [slots], or 2-D [slots][*] freed with free_2d regardless
+   of inner width), plus a few parse-time arrays noted inline.  _Variable /
+   _Expression / OutColumn members and list-registered arrays are owned
+   elsewhere and are not freed here. --- */
+static void free_chi2_nobin(_Chi2_NoBin *c)
+{ free(c->chi2val); free(c->wtave); free(c); }
+
+static void free_chi2_bin(_Chi2_Bin *c, int slots)
+{ free_2d(c->chi2binvals, slots); free_2d(c->wtavebin, slots); free(c); }
+
+static void free_changeerror(_Changeerror *c)
+{ free(c->rmsval); free(c->ave); free(c->ngood); free(c); }
+
+static void free_rms_nobin(_RMS_NoBin *c)
+{ free(c->rmsval); free(c->ave); free(c->rmsthy); free(c->ngood); free(c); }
+
+static void free_rms_bin(_RMS_Bin *c, int slots)
+{ free_2d(c->rmsbinvals, slots); free_2d(c->rmsthybin, slots); free(c); }
+
+static void free_jstet(_Jstet *c)
+{ free(c->jst); free(c->kur); free(c->lst); free(c); }
+
+static void free_percentileratios(_Percentileratios *c, int slots)
+{
+  free(c->medmeddev_over_stddev);
+  free_2d(c->amp, slots);
+  free_2d(c->asym, slots);
+  free(c->plow);   /* parse-allocated (Npairs entries) */
+  free(c->phigh);
+  free(c);
+}
+
+static void free_beyondnsigma(_BeyondNsigma *c, int slots)
+{
+  free_2d(c->frac_above, slots);
+  free_2d(c->frac_below, slots);
+  free(c->Nvalues);  /* parse-allocated (NN entries) */
+  free(c);
+}
+
+static void free_slopestats(_Slopestats *c, int slots)
+{
+  free_2d(c->median_abs_dmdt, slots);
+  free_2d(c->max_abs_dmdt, slots);
+  free_2d(c->mad_dmdt, slots);
+  free_2d(c->frac_above, slots);
+  free_2d(c->frac_below, slots);
+  free(c->thresholds);  /* always allocated at parse */
+  free(c->bintimes);    /* NULL-initialised unless binning was requested */
+  free(c);
+}
+
+static void free_codym(_CodyM *c)
+{
+  free(c->M); free(c->d10); free(c->dmed); free(c->sigma_d); free(c->Npoints);
+  free(c);
+}
+
+/* period[slots][1] is command-owned for every pertype except PERTYPE_SPECIFIED
+   (list mode, registry-owned).  fixedperiod_var/_expr and linkedcolumn are
+   machinery-owned. */
+static void free_codyq(_CodyQ *c, int slots)
+{
+  if (c->pertype != PERTYPE_SPECIFIED)
+    free_2d(c->period, slots);
+  free(c->Q); free(c->RMS_raw); free(c->RMS_resid); free(c->Sigma); free(c->Npoints);
+  free(c);
+}
+
+static void free_runlength(_Runlength *c)
+{
+  free(c->above_maxlen);   free(c->above_nruns);   free(c->above_meanlen);
+  free(c->below_maxlen);   free(c->below_nruns);   free(c->below_meanlen);
+  free(c->outhigh_maxlen); free(c->outhigh_nruns); free(c->outhigh_meanlen);
+  free(c->outlow_maxlen);  free(c->outlow_nruns);  free(c->outlow_meanlen);
+  free(c->medval); free(c->madval); free(c->kval);
+  free(c);
+}
+
+static void free_structurefunction(_StructureFunction *c, int slots)
+{
+  if (c->do_fit_drw) {
+    free(c->sigma_long); free(c->tau); free(c->chi2);
+    free(c->dof); free(c->converged);
+  }
+  if (c->do_report_in_table) {
+    free_2d(c->report_dt, slots);
+    free_2d(c->report_sf, slots);
+    free_2d(c->report_sigma_sf, slots);
+    free_2d(c->report_npairs, slots);
+  }
+  free(c->user_edges);    /* NULL-initialised unless SF_BINS_EDGES */
+  free(c->report_edges);  /* NULL-initialised unless do_report_in_table */
+  free(c);
+}
+
+static void free_drwfit(_DRWFit *c)
+{
+  free(c->sigma_long); free(c->tau); free(c->mu); free(c->lnL);
+  free(c->dlnL_noise); free(c->dlnL_inf); free(c->converged);
+  free(c->modelvarname);  /* NULL-initialised unless the modelvar keyword was given */
+  free(c);
+}
+
+/* -BLS: the largest teardown.  Faithfully mirrors the CNUM_BLS allocation in
+   InitCommands plus the run-time u/v row and p-vector allocations.  Grouped
+   so the double and int 2-D peak arrays (Npeak rows each) are freed
+   uniformly. */
+static void free_bls(ProgramData *p, _Bls *b, int slots)
+{
+  int j;
+  size_t k;
+
+  /* Peak arrays allocated unconditionally (one Npeak-row per slot). */
+  double **dd[] = { b->bper, b->bt0, b->bpow, b->sde, b->snval, b->depth,
+    b->qtran, b->chisqrplus, b->fraconenight, b->i1_ph, b->i2_ph, b->rednoise,
+    b->whitenoise, b->sigtopink, b->qingress, b->OOTmag };
+  int **ii[] = { b->i1, b->i2, b->nt, b->Nt, b->Nbefore, b->Nafter };
+  for (k = 0; k < sizeof(dd)/sizeof(dd[0]); k++) {
+    for (j = 0; j < slots; j++) free(dd[k][j]);
+    free(dd[k]);
+  }
+  for (k = 0; k < sizeof(ii)/sizeof(ii[0]); k++) {
+    for (j = 0; j < slots; j++) free(ii[k][j]);
+    free(ii[k]);
+  }
+
+  /* u/v rows are grown at run time, guarded by sizeuv[j] (0 == never used). */
+  for (j = 0; j < slots; j++) {
+    if (b->sizeuv[j]) { free(b->u[j]); free(b->v[j]); }
+  }
+  free(b->u);
+  free(b->v);
+
+  /* Plain per-slot arrays (no rows). */
+  free(b->sizeuv);
+  free(b->nf2);
+  free(b->fmin);
+  free(b->chisqrminus);
+  free(b->bperpos);
+  free(b->meanmagval);
+  free(b->nf_val);
+  free(b->df_val);
+  free(b->A_val);
+  free(b->subsample_val);
+  free(b->nbins_val);
+  free(b->minper_val);
+  free(b->maxper_val);
+
+  if (b->rflag == 1 || b->rflag == 2) {
+    free(b->rmin_val);
+    free(b->rmax_val);
+    if (b->rflag == 2) {
+      free(b->rho_val);
+      free(b->minexpdurfrac_val);
+      free(b->maxexpdurfrac_val);
+    }
+  } else {
+    free(b->qmin_val);
+    free(b->qmax_val);
+  }
+
+  if (b->extraparams) {
+    double **ed[] = { b->srsum, b->ressig, b->dipsig, b->srshift, b->srsig,
+      b->snrextra, b->dsp, b->dspg, b->freqlow, b->freqhigh, b->logprob,
+      b->peakarea, b->peakmean, b->peakdev, b->lomblog, b->gezadsp, b->ootsig,
+      b->trsig, b->ootdftf, b->ootdfta, b->binsignaltonoise, b->maxphasegap,
+      b->depth1_2tran, b->depth2_2tran, b->delchi2_2tran, b->sr_sec,
+      b->srsum_sec, b->q_sec, b->epoch_sec, b->H_sec, b->L_sec, b->depth_sec,
+      b->sigtopink_sec, b->deltachi2transit_sec, b->binsignaltonoise_sec,
+      b->phaseoffset_sec, b->harmmean, b->fundA, b->fundB, b->harmA, b->harmB,
+      b->harmamp, b->harmdeltachi2 };
+    int **ei[] = { b->ntv, b->nt_sec, b->Nt_sec };
+    for (k = 0; k < sizeof(ed)/sizeof(ed[0]); k++) {
+      for (j = 0; j < slots; j++) free(ed[k][j]);
+      free(ed[k]);
+    }
+    for (k = 0; k < sizeof(ei)/sizeof(ei[0]); k++) {
+      for (j = 0; j < slots; j++) free(ei[k][j]);
+      free(ei[k]);
+    }
+  }
+
+  if (b->domedfiltsn) {
+    double **md[] = { b->medfiltsn, b->medfiltpeakheight, b->medfiltlocalmean,
+      b->medfiltnoise };
+    for (k = 0; k < sizeof(md)/sizeof(md[0]); k++) {
+      for (j = 0; j < slots; j++) free(md[k][j]);
+      free(md[k]);
+    }
+  }
+
+#ifdef PARALLEL
+  {
+    int nt = p->Nproc_allow;
+    for (j = 0; j < nt; j++)
+      if (b->sizepvec[j]) free(b->p[j]);
+    free(b->p);
+    free(b->sizepvec);
+  }
+#else
+  (void) p;
+  if (b->sizepvec) free(b->p);
+#endif
+
+  free(b);
+}
+
+/* -savelc / -copylc / -restricttimes persist light-curve data through a
+   _Savelc buffer.  Its 21 per-slot arrays are malloc'd in InitCommands (and
+   the row-pointer arrays NULL-initialised there); the second/third dimensions
+   are populated at run time (dosavelc / restricttimes.c) under these rules:
+     - the numeric arrays dblterms/iterms/lterms/shterms/fterms/cterms each
+       hold N{type}terms[j] row pointers; a row is a vector of length
+       sizevecs[j] and is allocated only once sizevecs[j] > 0 (a save with
+       NJD>0 occurred), so rows are freed only then.  The outer row-pointer
+       array is NULL unless N{type}terms[j] > 0.
+     - sterms[j] holds sizesvecs[j] row pointers (one per stored JD point),
+       each a buffer of Nsterms[j] bytes; the outer array is NULL unless
+       Nsterms[j] > 0.
+     - stringid_idx[j] is a single vector, NULL unless populated.
+   This frees everything the _Savelc owns but NOT the struct itself: the struct
+   is shared via an alias for -copylc (c->Savelc == c->CopyLC->s), so the caller
+   frees it exactly once. */
+static void free_savelc_arrays(_Savelc *s, int slots)
+{
+  int j, i;
+  if (s == NULL) return;
+  for (j = 0; j < slots; j++) {
+    if (s->dblterms[j]) {
+      if (s->sizevecs[j] > 0)
+        for (i = 0; i < s->Ndblterms[j]; i++) free(s->dblterms[j][i]);
+      free(s->dblterms[j]);
+    }
+    if (s->iterms[j]) {
+      if (s->sizevecs[j] > 0)
+        for (i = 0; i < s->Niterms[j]; i++) free(s->iterms[j][i]);
+      free(s->iterms[j]);
+    }
+    if (s->lterms[j]) {
+      if (s->sizevecs[j] > 0)
+        for (i = 0; i < s->Nlterms[j]; i++) free(s->lterms[j][i]);
+      free(s->lterms[j]);
+    }
+    if (s->shterms[j]) {
+      if (s->sizevecs[j] > 0)
+        for (i = 0; i < s->Nshterms[j]; i++) free(s->shterms[j][i]);
+      free(s->shterms[j]);
+    }
+    if (s->fterms[j]) {
+      if (s->sizevecs[j] > 0)
+        for (i = 0; i < s->Nfterms[j]; i++) free(s->fterms[j][i]);
+      free(s->fterms[j]);
+    }
+    if (s->cterms[j]) {
+      if (s->sizevecs[j] > 0)
+        for (i = 0; i < s->Ncterms[j]; i++) free(s->cterms[j][i]);
+      free(s->cterms[j]);
+    }
+    if (s->sterms[j]) {
+      for (i = 0; i < s->sizesvecs[j]; i++) free(s->sterms[j][i]);
+      free(s->sterms[j]);
+    }
+    if (s->stringid_idx[j]) free(s->stringid_idx[j]);
+  }
+  free(s->NJD);
+  free(s->lclistindx);
+  free(s->dblterms);
+  free(s->sterms);
+  free(s->iterms);
+  free(s->lterms);
+  free(s->shterms);
+  free(s->fterms);
+  free(s->cterms);
+  free(s->Nshterms);
+  free(s->Nlterms);
+  free(s->Niterms);
+  free(s->Nfterms);
+  free(s->Ncterms);
+  free(s->stringid_idx);
+  free(s->sizestringid_idxvecs);
+  free(s->sizevecs);
+  free(s->sizesvecs);
+  free(s->Ndblterms);
+  free(s->Nsterms);
+  free(s->runyet);
+}
+
+/* -copylc also keeps a _SaveListData of the per-light-curve (inlist/outcolumn)
+   scalars.  The outer per-slot arrays are malloc'd in InitCommands; each
+   per-slot vector *terms[j] is malloc'd in dosavelistdata() only once that slot
+   has run (runyet[j]) AND the corresponding count N{type}terms[j] > 0.  The row
+   pointers are NOT NULL-initialised, so both conditions must hold to free. */
+static void free_savelistdata(_SaveListData *s, int slots)
+{
+  int j;
+  if (s == NULL) return;
+  for (j = 0; j < slots; j++) {
+    if (s->runyet[j]) {
+      if (s->Ndblterms[j] > 0) free(s->dblterms[j]);
+      if (s->Nsterms[j]   > 0) free(s->sterms[j]);
+      if (s->Niterms[j]   > 0) free(s->iterms[j]);
+      if (s->Nlterms[j]   > 0) free(s->lterms[j]);
+      if (s->Nshterms[j]  > 0) free(s->shterms[j]);
+      if (s->Nfterms[j]   > 0) free(s->fterms[j]);
+      if (s->Ncterms[j]   > 0) free(s->cterms[j]);
+    }
+  }
+  free(s->lclistindx);
+  free(s->runyet);
+  free(s->Ndblterms);
+  free(s->Nsterms);
+  free(s->Nshterms);
+  free(s->Nlterms);
+  free(s->Niterms);
+  free(s->Nfterms);
+  free(s->Ncterms);
+  free(s->dblterms);
+  free(s->sterms);
+  free(s->iterms);
+  free(s->lterms);
+  free(s->shterms);
+  free(s->fterms);
+  free(s->cterms);
+  free(s);
+}
+
+/* -restricttimes.  minJD/maxJD are InitCommands-malloc'd only for the JDrange
+   type and only when the corresponding side is not registry-owned (list =>
+   PERTYPE_SPECIFIED).  The JDlist/imagelist/expr payloads and the markrestrict
+   variable name are parse-time heap.  The nested _Savelc (saveexcludedpoints)
+   is owned here.  The *_linkedcolumn OutColumns, min/maxJDexpr/restrictexpr
+   _Expressions, and markvar _Variable are machinery-owned and NOT freed. */
+static void free_restricttimes(_RestrictTimes *c, int slots)
+{
+  if (c->restricttype == VARTOOLS_RESTRICTTIMES_JDRANGE) {
+    if (c->minJDtype != PERTYPE_SPECIFIED) free(c->minJD);
+    if (c->maxJDtype != PERTYPE_SPECIFIED) free(c->maxJD);
+    if (c->minJDtype == PERTYPE_EXPR) free(c->minJDexprstring);
+    if (c->maxJDtype == PERTYPE_EXPR) free(c->maxJDexprstring);
+  } else if (c->restricttype == VARTOOLS_RESTRICTTIMES_JDLIST) {
+    free(c->JD_restrictlist);
+  } else if (c->restricttype == VARTOOLS_RESTRICTTIMES_IMAGELIST) {
+    int k;
+    for (k = 0; k < c->N_restrictlist; k++) free(c->image_restrictlist[k]);
+    free(c->image_restrictlist);
+    free(c->image_restrictlist_indx);
+  } else if (c->restricttype == VARTOOLS_RESTRICTTIMES_EXPR) {
+    free(c->restrictexprstring);
+  }
+  if (c->markvarname) free(c->markvarname);  /* NULL-initialised in parser */
+  if (c->saveexcludedpoints) {
+    free_savelc_arrays(c->s, slots);
+    free(c->s);
+  }
+  free(c);
+}
+
+/* -wwz: the 13 max and med per-LC result arrays are registered as scalar data
+   and freed centrally by FreeScalarData (pipeline_api.c), not here.  The only
+   command-owned heap is the struct plus the four output dir/format strings,
+   allocated together only when outfulltransform / outmaxtransform is set (they
+   are not NULL-initialised otherwise, so gate on the flags).  The VT_PARAM
+   companions and maskvar are machinery-owned. */
+static void free_wwz(_WWZ *c)
+{
+  if (c->outfulltransform) {
+    free(c->outfulltransform_dir);
+    free(c->outfulltransform_format);
+  }
+  if (c->outmaxtransform) {
+    free(c->outmaxtransform_dir);
+    free(c->outmaxtransform_format);
+  }
+  free(c);
+}
+
+/* -BLSFixDurTc: peak arrays (one Npeak-row per slot) and the plain per-slot
+   arrays come from InitCommands unconditionally; i1/i2/i1_ph/i2_ph are unused
+   leftover struct fields here and are NOT allocated, so they are left alone.
+   u/v rows are grown at run time guarded by sizeuv[j] (0 == never used).  The
+   input{dur,TC,depth,qgress} arrays are command-owned only when their type is
+   not PERTYPE_SPECIFIED (SPECIFIED => registry-owned); depth/qgress exist only
+   with fixdepth.  medfilt arrays exist only with domedfiltsn.  The non-parallel
+   periodogram scratch p is NULL-init'd at parse, realloc-grown at run time.
+   nf/minper/maxper VT_PARAM companions, the fix*_var/_expr/_linkedcolumn fields
+   and maskvar are machinery-owned; outdir/suffix/model* are fixed char[]. */
+static void free_bls_fix_dur_tc(ProgramData *p, _BlsFixDurTc *b, int slots)
+{
+  int j;
+  size_t k;
+  double **dd[] = { b->bper, b->bt0, b->bpow, b->sde, b->snval, b->depth,
+    b->qtran, b->chisqrplus, b->fraconenight, b->rednoise, b->whitenoise,
+    b->sigtopink, b->qingress, b->OOTmag };
+  int **ii[] = { b->nt, b->Nt, b->Nbefore, b->Nafter };
+  for (k = 0; k < sizeof(dd)/sizeof(dd[0]); k++) {
+    for (j = 0; j < slots; j++) free(dd[k][j]);
+    free(dd[k]);
+  }
+  for (k = 0; k < sizeof(ii)/sizeof(ii[0]); k++) {
+    for (j = 0; j < slots; j++) free(ii[k][j]);
+    free(ii[k]);
+  }
+  for (j = 0; j < slots; j++) {
+    if (b->sizeuv[j]) { free(b->u[j]); free(b->v[j]); }
+  }
+  free(b->u);
+  free(b->v);
+  free(b->sizeuv);
+  free(b->nf2);
+  free(b->fmin);
+  free(b->chisqrminus);
+  free(b->bperpos);
+  free(b->meanmagval);
+  if (b->durtype != PERTYPE_SPECIFIED) free(b->inputdur);
+  if (b->TCtype != PERTYPE_SPECIFIED) free(b->inputTC);
+  if (b->fixdepth) {
+    if (b->depthtype != PERTYPE_SPECIFIED) free(b->inputdepth);
+    if (b->qgresstype != PERTYPE_SPECIFIED) free(b->inputqgress);
+  }
+  if (b->domedfiltsn) {
+    double **md[] = { b->medfiltsn, b->medfiltpeakheight, b->medfiltlocalmean,
+      b->medfiltnoise };
+    for (k = 0; k < sizeof(md)/sizeof(md[0]); k++) {
+      for (j = 0; j < slots; j++) free(md[k][j]);
+      free(md[k]);
+    }
+  }
+#ifdef PARALLEL
+  {
+    int nt = p->Nproc_allow;
+    for (j = 0; j < nt; j++)
+      if (b->size_p[j]) free(b->p[j]);
+    free(b->p);
+    free(b->size_p);
+  }
+#else
+  (void) p;
+  free(b->p);
+#endif
+  free(b);
+}
+
+/* -BLSFixPerDurTc: all result arrays are plain per-slot double and int arrays
+   allocated unconditionally in InitCommands (no peak dimension here).  u/v rows
+   are grown
+   at run time guarded by sizeuv[j].  input{per,dur,TC,depth,qgress} are command-
+   owned only when the corresponding type is not PERTYPE_SPECIFIED; depth/qgress
+   exist only with fixdepth.  fix*_var/_expr/_linkedcolumn and maskvar are
+   machinery-owned; model* name buffers are fixed char[]. */
+static void free_bls_fix_per_dur_tc(_BlsFixPerDurTc *b, int slots)
+{
+  int j;
+  for (j = 0; j < slots; j++) {
+    if (b->sizeuv[j]) { free(b->u[j]); free(b->v[j]); }
+  }
+  free(b->u);
+  free(b->v);
+  free(b->sizeuv);
+  free(b->depth);
+  free(b->qtran);
+  free(b->chisqrplus);
+  free(b->meanmagval);
+  free(b->fraconenight);
+  free(b->nt);
+  free(b->Nt);
+  free(b->Nbefore);
+  free(b->Nafter);
+  free(b->rednoise);
+  free(b->whitenoise);
+  free(b->sigtopink);
+  free(b->qingress);
+  free(b->OOTmag);
+  if (b->pertype != PERTYPE_SPECIFIED) free(b->inputper);
+  if (b->durtype != PERTYPE_SPECIFIED) free(b->inputdur);
+  if (b->TCtype != PERTYPE_SPECIFIED) free(b->inputTC);
+  if (b->fixdepth) {
+    if (b->depthtype != PERTYPE_SPECIFIED) free(b->inputdepth);
+    if (b->qgresstype != PERTYPE_SPECIFIED) free(b->inputqgress);
+  }
+  free(b);
+}
+
+/* -MandelAgolTransit: all the per-LC parameter/result arrays below are
+   allocated unconditionally in InitCommands (none is registry-owned);
+   ldcoeffs is a [slots][4] 2-D array.  The P0/T00/... VT_PARAM companions,
+   the ldcoeffs0 var/expr elements and modelvar are machinery-owned; the
+   modeloutdir/modelsuffix/RV/ophcurve/ojdcurve name buffers are fixed char[].
+   modelvarname is NULL-initialised at parse, malloc'd only with "modelvar". */
+static void free_mandelagoltransit(_MandelAgolTransit *c, int slots)
+{
+  int j;
+  free(c->period);
+  free(c->T0);
+  free(c->r);
+  free(c->a);
+  free(c->sin_i);
+  free(c->inc);
+  free(c->bimpact);
+  free(c->e);
+  free(c->omega);
+  free(c->K);
+  free(c->gamma);
+  free(c->mconst);
+  for (j = 0; j < slots; j++)
+    free(c->ldcoeffs[j]);
+  free(c->ldcoeffs);
+  free(c->chisq);
+  if (c->modelvarname) free(c->modelvarname);
+  free(c);
+}
+
+/* -SoftenedTransit: period/T0/eta/cval/delta/mconst/chisq are per-LC arrays
+   from InitCommands (period is command-owned there, addcolumn only references
+   its address).  per_harm_spec is registry-owned (RegisterDataFromInputList).
+   The killharm work arrays (subharm/harm A/B plus fund A/B and per_harm_out)
+   exist only when dokillharm; subharm/harm are [slots][nsubharm|nharm] 2-D. */
+static void free_softenedtransit(_SoftenedTransit *c, int slots)
+{
+  int j;
+  free(c->period);
+  free(c->T0);
+  free(c->eta);
+  free(c->cval);
+  free(c->delta);
+  free(c->mconst);
+  free(c->chisq);
+  if (c->dokillharm) {
+    for (j = 0; j < slots; j++) {
+      free(c->subharmA[j]);
+      free(c->subharmB[j]);
+      free(c->harmA[j]);
+      free(c->harmB[j]);
+    }
+    free(c->subharmA);
+    free(c->subharmB);
+    free(c->harmA);
+    free(c->harmB);
+    free(c->fundA);
+    free(c->fundB);
+    free(c->per_harm_out);
+  }
+  free(c);
+}
+
+/* -Starspot: a/b/chi/inclination/alpha/psi0/mconst/chisq are per-LC arrays
+   allocated unconditionally in InitCommands.  period is a [slots][1] 2-D array
+   allocated there only when pertype != PERTYPE_SPECIFIED; in list mode it is
+   registry-owned (RegisterDataFromInputList).  The a0/b0/... VT_PARAM
+   companions, fixedperiod_var/_expr and linkedcolumn are machinery-owned;
+   modeloutdir/modelsuffix are fixed char[]. */
+static void free_starspot(_Starspot *c, int slots)
+{
+  if (c->pertype != PERTYPE_SPECIFIED)
+    free_2d(c->period, slots);
+  free(c->a);
+  free(c->b);
+  free(c->chi);
+  free(c->inclination);
+  free(c->alpha);
+  free(c->psi0);
+  free(c->mconst);
+  free(c->chisq);
+  free(c);
+}
+
+/* -MicroLens: f0/f1/u0/t0/tmax/chi2_ are per-LC result arrays allocated
+   unconditionally in InitCommands.  The f00/f10/u00/t00/tmax0 double** source
+   arrays are registry-owned (RegisterDataFromInputList, only in column mode)
+   and left alone; the *_var/*_expr and *_linkedcolumn fields are
+   machinery-owned; modeloutdir/modelsuffix are fixed char[]. */
+static void free_microlens(_MicroLens *c)
+{
+  free(c->f0);
+  free(c->f1);
+  free(c->u0);
+  free(c->t0);
+  free(c->tmax);
+  free(c->chi2_);
+  free(c);
+}
+
+/* -TFA: the bulk of the struct heap is allocated in initialize_tfa (called
+   from InitCommands) plus ave_out/rms_out there, but ONLY when the pipeline
+   actually processes light curves, i.e. the same guard used at init:
+   !headeronly && !inputlistformat && !showinputlcformat.  The Command struct
+   is not zero-initialised, so the fields are only valid under that guard --
+   mirror it exactly rather than testing pointers.  The thread-replicated
+   matrices (Njd_mout, m_out, u2/v2/w2/a/b) are sized Nthreads (Nproc_allow
+   under PARALLEL, else 1), NOT slots, so they use their own count like
+   free_bls.  u has Njd+Ntrend_priors rows; v has Ntrends rows; trends has Njd
+   rows; trend_names has Ntrends rows.  lcx/lcy are registry-owned
+   (RegisterDataFromInputList) and the *_var fields machinery-owned -- left
+   alone.  fitmaskvarname/outputfitmaskvarname are NULL-initialised at parse
+   and freed if set, independent of the init guard. */
+static void free_tfa(ProgramData *p, _TFA *c, int slots)
+{
+  int i, j;
+  int nt;
+#ifdef PARALLEL
+  nt = p->Nproc_allow;
+#else
+  nt = 1;
+  (void) slots;
+#endif
+  if (!p->headeronly && !p->inputlistformat && !p->showinputlcformat) {
+    if (p->matchstringid) {
+      for (i = 0; i < c->Njd; i++) free(c->stringid[i]);
+      free(c->stringid);
+      free(c->stringid_idx);
+    } else {
+      free(c->JD);
+    }
+    free(c->Njd_mout);
+    for (i = 0; i < nt; i++) free(c->m_out[i]);
+    free(c->m_out);
+    for (i = 0; i < c->Njd; i++) free(c->trends[i]);
+    free(c->trends);
+    free(c->trendx);
+    free(c->trendy);
+    for (i = 0; i < c->Ntrends; i++) free(c->trend_names[i]);
+    free(c->trend_names);
+    if (c->use_trend_coeff_priors) {
+      free(c->trend_prior_means);
+      free(c->trend_prior_stds);
+      free(c->is_trend_prior);
+    }
+    for (i = 0; i < c->Njd + c->Ntrend_priors; i++) free(c->u[i]);
+    free(c->u);
+    for (i = 0; i < c->Ntrends; i++) free(c->v[i]);
+    free(c->v);
+    free(c->w1);
+    for (i = 0; i < nt; i++) {
+      for (j = 0; j < c->Njd + c->Ntrend_priors; j++) free(c->u2[i][j]);
+      free(c->u2[i]);
+      for (j = 0; j < c->Ntrends; j++) free(c->v2[i][j]);
+      free(c->v2[i]);
+      free(c->w2[i]);
+      free(c->a[i]);
+      free(c->b[i]);
+    }
+    free(c->u2);
+    free(c->v2);
+    free(c->w2);
+    free(c->a);
+    free(c->b);
+    free(c->ave_out);
+    free(c->rms_out);
+  }
+  if (c->fitmaskvarname) free(c->fitmaskvarname);
+  if (c->outputfitmaskvarname) free(c->outputfitmaskvarname);
+  free(c);
+}
+
+/* -SYSREM: an ensemble command (forces readallflag, so slots == the numlcs
+   passed to initialize_sysrem).  initialize_sysrem (from InitCommands, under
+   the usual !headeronly && !inputlistformat && !showinputlcformat guard)
+   allocates JD/stringid, the airmass and color trend matrices, and the
+   per-LC mag_ave/rms_out/final_colors/initial_colors rows.  Row counts:
+   initial_X has Nsysrem_airmass rows of Njd; final_X has Nsysrem_total rows
+   of Njd; final_colors has Nsysrem_total rows of numlcs (==slots);
+   initial_colors has Nsysrem_color rows of numlcs.  The final_colors ROW
+   POINTER array is allocated at parse time (always present if the command
+   parsed) while its rows are init-time, so the array is freed unconditionally
+   but its rows only under the init guard.  initial_colors_readin is
+   registry-owned (RegisterDataFromInputList, color terms only) -- left
+   alone. */
+static void free_sysrem(ProgramData *p, _Sysrem *c, int slots)
+{
+  int i;
+  if (!p->headeronly && !p->inputlistformat && !p->showinputlcformat) {
+    if (p->matchstringid) {
+      for (i = 0; i < c->Njd; i++) free(c->stringid[i]);
+      free(c->stringid);
+      free(c->stringid_idx);
+    } else {
+      free(c->JD);
+    }
+    for (i = 0; i < c->Nsysrem_airmass; i++) free(c->initial_X[i]);
+    if (c->Nsysrem_airmass > 0) free(c->initial_X);
+    for (i = 0; i < c->Nsysrem_total; i++) {
+      free(c->final_X[i]);
+      free(c->final_colors[i]);
+    }
+    free(c->final_X);
+    for (i = 0; i < c->Nsysrem_color; i++) free(c->initial_colors[i]);
+    if (c->Nsysrem_color > 0) free(c->initial_colors);
+    free(c->mag_ave);
+    free(c->rms_out);
+  }
+  free(c->final_colors);
+  free(c);
+}
+
+/* -TFA_SR: signal-reconstruction TFA, per-LC (registers lcx/lcy from the
+   input list, so it only runs in list mode; like -TFA it is not reachable
+   through the single-LC library harness).  initialize_tfa_sr (from
+   InitCommands, under !headeronly && !inputlistformat && !showinputlcformat)
+   allocates the trend grid, SVD matrices, per-thread work vectors and, when
+   requested, the binning / harmonic / external-decorrelation structures.
+   Thread-replicated arrays are sized Nthreads (Nproc_allow under PARALLEL,
+   else 1) and use nt, NOT slots (a co-running ensemble command can set
+   readallflag, making slots == Nlcs while these stay Nthreads).  Per-LC
+   arrays allocated with InitCommands' Nlcs (signalfilenames, periods,
+   ave_out/rms_out) equal slots.  Row counts: trends has Njd rows of Ntrends;
+   u has Njd rows of Ntfatot; v has Ntfatot rows of Ntfatot; the decorr
+   matrices use Njd/Ndecorr.  m_out/signal/signal_bin_ids/inputsignal rows and
+   harmterm (Njd_mout[i] rows) may be realloc-grown at run time, so free by
+   the current per-thread Njd_mout.  lcx/lcy and lcdecorr_terms_in[k] rows are
+   registry-owned; the lcdecorr_terms_in outer array and decorr_lc_order/
+   decorr_lc_columns are parse-time command-owned; fitmask names are
+   NULL-initialised at parse. */
+static void free_tfa_sr(ProgramData *p, _TFA_SR *c, int slots)
+{
+  int i, j;
+  int nt;
+#ifdef PARALLEL
+  nt = p->Nproc_allow;
+#else
+  nt = 1;
+#endif
+  if (!p->headeronly && !p->inputlistformat && !p->showinputlcformat) {
+    if (c->use_bin) {
+      for (i = 0; i < nt; i++) {
+        free(c->signal_bin[i]);
+        free(c->signal_bin_N[i]);
+      }
+      free(c->signal_bin);
+      free(c->signal_bin_N);
+    }
+    if (!c->use_bin && !c->use_harm) {
+      for (i = 0; i < slots; i++) free(c->signalfilenames[i]);
+      free(c->signalfilenames);
+    }
+    if (p->matchstringid) {
+      for (i = 0; i < c->Njd; i++) free(c->stringid[i]);
+      free(c->stringid);
+      free(c->stringid_idx);
+      if (c->use_harm) free(c->JD);
+    } else {
+      free(c->JD);
+    }
+    free(c->Njd_mout);
+    for (i = 0; i < nt; i++) {
+      free(c->m_out[i]);
+      free(c->signal[i]);
+      free(c->signal_bin_ids[i]);
+      free(c->inputsignal[i]);
+    }
+    free(c->m_out);
+    free(c->signal);
+    free(c->signal_bin_ids);
+    free(c->inputsignal);
+    if (c->use_harm) {
+      for (i = 0; i < nt; i++) {
+        for (j = 0; j < c->Njd_mout[i]; j++) free(c->harmterm[i][j]);
+        free(c->harmterm[i]);
+      }
+      free(c->harmterm);
+    }
+    for (i = 0; i < c->Njd; i++) free(c->trends[i]);
+    free(c->trends);
+    free(c->trendx);
+    free(c->trendy);
+    for (i = 0; i < c->Ntrends; i++) free(c->trend_names[i]);
+    free(c->trend_names);
+    if (c->decorrflag) {
+      for (i = 0; i < nt; i++) {
+        for (j = 0; j < c->Njd; j++) {
+          free(c->decorr_trends[i][j]);
+          free(c->u_decorr[i][j]);
+        }
+        for (j = 0; j < c->Ndecorr; j++) free(c->v_decorr[i][j]);
+        free(c->decorr_trends[i]);
+        free(c->u_decorr[i]);
+        free(c->v_decorr[i]);
+        free(c->w1_decorr[i]);
+        free(c->a_decorr[i]);
+      }
+      free(c->decorr_trends);
+      free(c->u_decorr);
+      free(c->v_decorr);
+      free(c->w1_decorr);
+      free(c->a_decorr);
+    }
+    for (i = 0; i < c->Njd; i++) free(c->u[i]);
+    free(c->u);
+    for (i = 0; i < c->Ntfatot; i++) free(c->v[i]);
+    free(c->v);
+    free(c->w1);
+    for (i = 0; i < nt; i++) {
+      for (j = 0; j < c->Njd; j++) free(c->u2[i][j]);
+      for (j = 0; j < c->Ntfatot; j++) free(c->v2[i][j]);
+      free(c->u2[i]);
+      free(c->v2[i]);
+      free(c->w2[i]);
+      free(c->a[i]);
+      free(c->b[i]);
+      free(c->bstore[i]);
+    }
+    free(c->u2);
+    free(c->v2);
+    free(c->w2);
+    free(c->a);
+    free(c->b);
+    free(c->bstore);
+    free(c->ave_out);
+    free(c->rms_out);
+    if ((c->use_bin || c->use_harm) && c->use_period &&
+        c->pertype != PERTYPE_SPECIFIED && c->pertype != PERTYPE_FIX) {
+      for (i = 0; i < slots; i++) free(c->periods[i]);
+      free(c->periods);
+    }
+  }
+  if (c->decorrflag && c->decorr_Nlcterms > 0) {
+    free(c->lcdecorr_terms_in);
+    free(c->decorr_lc_order);
+    free(c->decorr_lc_columns);
+  }
+  if (c->fitmaskvarname) free(c->fitmaskvarname);
+  if (c->outputfitmaskvarname) free(c->outputfitmaskvarname);
+  free(c);
+}
+
+/* -linfit: parse-time strings functionstring/paramliststring/outfile_extension/
+   outfilename_format are always allocated; modelvarname/maskvarname are
+   NULL-initialised so freed when set; outdir is allocated ONLY when omodel
+   (and is NOT NULL-initialised), so it is gated on omodel, not a NULL test.
+   paramnames is Nparams strings plus its array.  The params[] (_Variable*) and
+   expressions[] (_Expression*) element pointers are machinery-owned (the
+   DefinedVariables registry and the analytic engine) -- only their arrays are
+   command-owned.  chi2out is ScalarData-registered and reclaimed centrally by
+   FreeScalarData; modelvar/maskvar/constantexpression are machinery-owned.
+   param_outvals/param_uncertainties (slots rows of Nparams) and numrej/iternum
+   (slots) are the InitCommands per-LC arrays. */
+static void free_linfit(_Linfit *c, int slots)
+{
+  int j;
+  free(c->functionstring);
+  free(c->paramliststring);
+  free(c->outfile_extension);
+  free(c->outfilename_format);
+  if (c->modelvarname) free(c->modelvarname);
+  if (c->maskvarname) free(c->maskvarname);
+  if (c->omodel) free(c->outdir);
+  for (j = 0; j < c->Nparams; j++) free(c->paramnames[j]);
+  free(c->paramnames);
+  free(c->params);
+  free(c->expressions);
+  for (j = 0; j < slots; j++) {
+    free(c->param_outvals[j]);
+    free(c->param_uncertainties[j]);
+  }
+  free(c->param_outvals);
+  free(c->param_uncertainties);
+  free(c->numrej);
+  free(c->iternum);
+  free(c);
+}
+
+static void free_nested_linfit(_Linfit *c)
+{
+  /* Teardown for the _Linfit nested inside a "-nonlinfit ... linfit ..."
+     command.  Unlike a standalone -linfit (see free_linfit), the per-LC
+     output arrays param_outvals/param_uncertainties/numrej/iternum and
+     chi2out here are RegisterScalarData'd by InitNonlinfit, so they are
+     released by FreeScalarData and must NOT be freed here.  Only the
+     parse-time heap (ParseLinfitCommand) and the InitLinfit-created
+     expression/param arrays are owned here.  The nested linfit always
+     goes through the same ParseLinfitCommand path, so outfile_extension
+     and outfilename_format are always allocated (mirrors free_linfit). */
+  int j;
+  free(c->functionstring);
+  free(c->paramliststring);
+  free(c->outfile_extension);
+  free(c->outfilename_format);
+  if (c->modelvarname) free(c->modelvarname);
+  if (c->maskvarname) free(c->maskvarname);
+  if (c->omodel) free(c->outdir);
+  for (j = 0; j < c->Nparams; j++) free(c->paramnames[j]);
+  free(c->paramnames);
+  free(c->params);
+  free(c->expressions);
+  free(c);
+}
+
+static void free_nonlinfit(ProgramData *p, _Nonlinfit *c, int slots)
+{
+  int j, k;
+  /* The output arrays registered by InitNonlinfit
+     (param_outvals/param_uncertainties/chi2out/amoeba_isconverged/
+     mcmc_statsout, plus the nested linfit's param_outvals/
+     param_uncertainties/numrej/iternum/chi2out) are RegisterScalarData'd
+     and released centrally by FreeScalarData -- do NOT free them here.
+     The _Expression* fields (functionexpression, errorexpression,
+     Corr_*_expr) and the _Variable* fields (params[], modelvar,
+     Corr_*_var, maskvar) are machinery-owned -- free only the
+     command-owned arrays that hold them, never the elements.
+     InitCommands runs CompileAllExpressions unconditionally (never
+     gated on headeronly), so the init-allocated arrays below are always
+     present in the library teardown path -- no init guard needed. */
+
+  /* Parse-time strings (ParseNonlinfitCommand). */
+  free(c->functionstring);              /* always allocated */
+  free(c->paramliststring);             /* always allocated */
+  free(c->outfile_extension);           /* always allocated */
+  if (c->priorliststring) free(c->priorliststring);
+  if (c->constraintliststring) free(c->constraintliststring);
+  if (c->modelvarname) free(c->modelvarname);
+  if (c->outfilename_format) free(c->outfilename_format);
+  if (c->errorstring) free(c->errorstring);
+  if (c->maskvarname) free(c->maskvarname);
+  if (c->omodel) free(c->outdir);
+
+  /* Covariance option strings (only allocated when use_covar). */
+  if (c->use_covar) {
+    free(c->Corr_amp_varname);
+    free(c->Corr_amp_exprstring);
+    free(c->Corr_rho_varname);
+    free(c->Corr_rho_exprstring);
+    if (c->covar_type == VARTOOLS_COVARIANCE_KERNEL_MATERN) {
+      free(c->Corr_nu_varname);
+      free(c->Corr_nu_exprstring);
+    }
+  }
+
+  /* Per-parameter name/init/err strings (always: Nparams >= 1). */
+  for (j = 0; j < c->Nparams; j++) {
+    free(c->paramnames[j]);
+    free(c->paraminitstrings[j]);
+    free(c->paramerrstrings[j]);
+  }
+  free(c->paramnames);
+  free(c->paraminitstrings);
+  free(c->paramerrstrings);
+  free(c->params);                      /* _Variable* elements machinery-owned */
+
+  /* Prior name/string arrays (only if a prior list was given). */
+  if (c->priorliststring != NULL) {
+    for (j = 0; j < c->Npriors; j++) {
+      free(c->priorvarnames[j]);
+      free(c->priorstrings[j]);
+    }
+    free(c->priorvarnames);
+    free(c->priorstrings);
+  }
+
+  /* Constraint strings (allocated from a constraint list and/or the
+     covariance-positivity constraints; both paths bump Nconstraints). */
+  if (c->Nconstraints > 0) {
+    for (j = 0; j < c->Nconstraints; j++)
+      free(c->constraintstrings[j]);
+    free(c->constraintstrings);
+  }
+
+  /* Expression arrays (InitNonlinfit; elements machinery-owned). */
+  if (c->Nparams > 0) {
+    free(c->paraminit_expressions);
+    free(c->paramerr_expressions);
+  }
+  if (c->Npriors > 0) free(c->prior_expressions);
+  if (c->Nconstraints > 0) free(c->constraint_expressions);
+
+  /* MCMC-only fields. */
+  if (c->fittype == VARTOOLS_NONLINFIT_FITTYPE_DEMCMC) {
+    if (c->mcmc_outchains) free(c->mcmc_outchains_dir);
+    if (c->mcmc_outchains_format) free(c->mcmc_outchains_format);
+    if (c->N_mcmc_chain_statstot > 0) free(c->mcmc_chain_stats_expressions);
+  }
+  if (c->mcmc_chain_exprliststring != NULL) {
+    for (j = 0; j < c->N_mcmc_chain_expressions; j++)
+      free(c->mcmc_chain_expr_strings[j]);
+    free(c->mcmc_chain_expr_strings);
+    free(c->mcmc_chain_exprliststring);
+  }
+  if (c->mcmc_chain_statsliststring != NULL) {
+    /* pctval is allocated only if a pct/wpct statistic appears; there is
+       no persisted count, so reconstruct the allocation condition by
+       scanning the parsed stat list. */
+    int have_pct = 0;
+    for (k = 0; k < c->N_mcmc_chain_stats; k++) {
+      if (c->mcmc_statstocalc[k] == VARTOOLS_STATSTYPE_PERCENTILE ||
+          c->mcmc_statstocalc[k] == VARTOOLS_STATSTYPE_PERCENTILE_WEIGHT) {
+        have_pct = 1;
+        break;
+      }
+    }
+    if (have_pct) free(c->pctval);
+    free(c->mcmc_statstocalc);
+    free(c->mcmc_chain_statsliststring);
+  }
+
+  /* Covariance work matrices (InitCommands, sized `slots`, only when
+     use_covar).  Per-slot nested contents are grown at run time by
+     Nonlinfit_Initialize_DataCovarMat; Corr_sizemat[j] is the allocated
+     row count (0 and the pointers NULL for slots never processed). */
+  if (c->use_covar) {
+    for (j = 0; j < slots; j++) {
+      if (c->Corr_sizemat[j] > 0) {
+        for (k = 0; k < c->Corr_sizemat[j]; k++) {
+          free(c->Corr_mat1[j][k]);
+          free(c->Corr_mat2[j][k]);
+        }
+        free(c->Corr_mat1[j]);
+        free(c->Corr_mat2[j]);
+        free(c->Corr_Nvec[j]);
+      }
+    }
+    free(c->Corr_sizemat);
+    free(c->Corr_mat1);
+    free(c->Corr_mat2);
+    free(c->Corr_Nvec);
+    free(c->Corr_store_NJD);
+  }
+
+  /* Nested linear-fit sub-structure. */
+  if (c->uselinfit) free_nested_linfit(c->linfit);
+
+  free(c);
+}
+
+static void free_matchcommand(_MatchCommand *m)
+{
+  /* -match teardown (ParseMatchCommand + ParseMatchInputFormatString +
+     InitMatchCommand).  inputfilenamelist is RegisterDataFromInputList'd
+     (registry-owned) and matchvar/addvars[] are machinery-owned _Variable*
+     -- free only the command-owned arrays, never those elements. */
+  int k;
+  if (m->inputfilename) free(m->inputfilename);     /* NULL-init */
+  if (m->opencommand) free(m->opencommand);         /* NULL-init */
+  if (m->matchcolumnvarname) free(m->matchcolumnvarname); /* NULL-init */
+  free(m->skipchars);                               /* always allocated */
+  if (m->delimtype == VARTOOLS_LC_DELIMTYPE_STRING) /* only then allocated */
+    free(m->delimstring);
+  if (m->getmatchcolumnfromheader)                  /* only then allocated */
+    free(m->matchcolumn_header_name);
+
+  /* Per-added-column arrays (allocated once Naddvars>=1; addcolumns is a
+     required argument so Naddvars>=1 for any valid command). */
+  if (m->Naddvars > 0) {
+    for (k = 0; k < m->Naddvars; k++) {
+      free(m->addvar_varnames[k]);
+      free(m->addvar_formats[k]);
+      if (m->addvar_incolumn_header_names[k])       /* per-element NULL-init */
+        free(m->addvar_incolumn_header_names[k]);
+    }
+    free(m->addvars);                               /* _Variable* machinery-owned */
+    free(m->addvar_varnames);
+    free(m->addvar_columns);
+    free(m->addvar_datatypes);
+    free(m->addvar_formats);
+    free(m->addvar_incolumn_header_names);
+  }
+
+  /* Global match-file data, read once by InitMatchCommand only when a
+     "file" was given (inlist mode reads+frees per-LC inside RunMatchCommand,
+     and leaves m->matchdata/_sortindx unset, so gate strictly on that). */
+  if (m->inputfilename != NULL) {
+    FreeMatchData(m, m->matchdata);                 /* handles md==NULL */
+    free(m->matchdata_sortindx);                    /* NULL when Npoints<=0 */
+  }
+
+  free(m);
+}
+
+static void free_if(_IfCommand *c)
+{
+  /* Each -if/-elif/-else command allocates its own exprstring; -fi
+     allocates none (ParseIfCommand).  The shared _IfStruct `ifs` is
+     allocated once by the -if command and the matching -elif/-else/-fi
+     commands merely alias that same pointer, so only the -if owns it.
+     ifs->expressions holds machinery-owned _Expression* (free the array
+     only); ifs->wasfoundtrue is the InitCommands per-LC flag array. */
+  if (c->iftype != VARTOOLS_IFTYPE_FI)
+    free(c->exprstring);
+  if (c->iftype == VARTOOLS_IFTYPE_IF) {
+    free(c->ifs->expressions);
+    free(c->ifs->wasfoundtrue);
+    free(c->ifs);
+  }
+  free(c);
+}
+
+
+void FreeCommands(ProgramData *p, Command *c)
+{
+  int i, slots;
+
+  slots = 1;
+  if (p->readallflag && !p->headeronly && !p->inputlistformat &&
+      !p->showinputlcformat)
+    slots = p->Nlcs;
+#ifdef PARALLEL
+  else
+    slots = p->Nproc_allow;
+#endif
+
+  for (i = 0; i < p->Ncommands; i++) {
+    free_shared_params(&c[i]);
+    switch (c[i].cnum) {
+    case CNUM_BLS:
+      free_bls(p, c[i].Bls, slots);
+      break;
+    case CNUM_LS:
+      free_ls(c[i].Ls, slots);
+      break;
+    case CNUM_PHASE:
+      free_phase(c[i].Phase, slots);
+      break;
+    case CNUM_BINLC:
+      free_binlc(c[i].Binlc);
+      break;
+    case CNUM_RESAMPLE:
+      free_resample(c[i].Resample);
+      break;
+    case CNUM_FIXPERBLS:
+      free_bls_fix_per(c[i].BlsFixPer, slots);
+      break;
+    case CNUM_MEDIANFILTER:
+      free(c[i].MedianFilter);
+      break;
+    case CNUM_OUTPUTLCS:
+      free_outputlcs(c[i].Outputlcs);
+      break;
+    case CNUM_PDM:
+      free_pdm(c[i].Pdm, slots);
+      break;
+    case CNUM_FTP:
+      free_ftp(c[i].Ftp, slots);
+      break;
+    case CNUM_MATCHEDFILTER:
+      free_matchedfilter(c[i].MatchedFilter, slots);
+      break;
+    case CNUM_AOV:
+      free_aov(c[i].Aov, slots);
+      break;
+    case CNUM_HARMAOV:
+      free_aov_harm(c[i].AovHarm, slots);
+      break;
+    case CNUM_DFTCLEAN:
+      free_dftclean(c[i].Dftclean, slots);
+      break;
+    case CNUM_AUTOCORR:
+      free(c[i].Autocorr);
+      break;
+    case CNUM_KILLHARM:
+      free_killharm(c[i].Killharm, slots);
+      break;
+    case CNUM_INJECTHARM:
+      free_injectharm(c[i].Injectharm, slots);
+      break;
+    case CNUM_CHI2_NOBIN:
+      free_chi2_nobin(c[i].Chi2_NoBin);
+      break;
+    case CNUM_CHI2_BIN:
+      free_chi2_bin(c[i].Chi2_Bin, slots);
+      break;
+    case CNUM_CHANGEERROR:
+      free_changeerror(c[i].Changeerror);
+      break;
+    case CNUM_RMS_NOBIN:
+      free_rms_nobin(c[i].RMS_NoBin);
+      break;
+    case CNUM_RMS_BIN:
+      free_rms_bin(c[i].RMS_Bin, slots);
+      break;
+    case CNUM_JSTET:
+      free_jstet(c[i].Jstet);
+      break;
+    case CNUM_ALARM:
+      free(c[i].Alarm->alarmvals);
+      free(c[i].Alarm);
+      break;
+    case CNUM_VONNEUMANN:
+      free(c[i].VonNeumann->etavals);
+      free(c[i].VonNeumann);
+      break;
+    case CNUM_PERCENTILERATIOS:
+      free_percentileratios(c[i].Percentileratios, slots);
+      break;
+    case CNUM_BEYONDNSIGMA:
+      free_beyondnsigma(c[i].BeyondNsigma, slots);
+      break;
+    case CNUM_SLOPESTATS:
+      free_slopestats(c[i].Slopestats, slots);
+      break;
+    case CNUM_CODYM:
+      free_codym(c[i].CodyM);
+      break;
+    case CNUM_CODYQ:
+      free_codyq(c[i].CodyQ, slots);
+      break;
+    case CNUM_RUNLENGTH:
+      free_runlength(c[i].Runlength);
+      break;
+    case CNUM_STRUCTUREFUNCTION:
+      free_structurefunction(c[i].StructureFunction, slots);
+      break;
+    case CNUM_DRWFIT:
+      free_drwfit(c[i].DRWFit);
+      break;
+    case CNUM_FLUXTOMAG:
+      free(c[i].Fluxtomag);
+      break;
+    case CNUM_MAGTOFLUX:
+      free(c[i].Magtoflux);
+      break;
+    case CNUM_CHANGEVARIABLE:
+      free(c[i].Changevariable);
+      break;
+    case CNUM_STATS: {
+      _Stats *st = c[i].Stats;
+      int k;
+      /* varnames[0..Nvar-1] + array: command-owned parse strings.
+         vars[]: array command-owned, _Variable* elements machinery-owned.
+         statstocalc: parse array. statsout: per-LC 2-D array from
+         InitCommands (addcolumn only references its address). pctval:
+         NULL-init'd, allocated only for pct/wpct stats. maskvarname:
+         NULL-init'd, allocated only with "maskpoints". */
+      for (k = 0; k < st->Nvar; k++)
+        free(st->varnames[k]);
+      free(st->varnames);
+      free(st->vars);
+      free(st->statstocalc);
+      for (k = 0; k < slots; k++)
+        free(st->statsout[k]);
+      free(st->statsout);
+      if (st->pctval) free(st->pctval);
+      if (st->maskvarname) free(st->maskvarname);
+      free(st);
+      break;
+    }
+    case CNUM_FFT:
+      /* All four var-name strings always allocated in ParseFFTCommand
+         (a 1-byte "" for the "NULL" sentinel); the _Variable* fields are
+         machinery-owned. */
+      free(c[i].FFT->inputvarname_real);
+      free(c[i].FFT->inputvarname_imag);
+      free(c[i].FFT->outputvarname_real);
+      free(c[i].FFT->outputvarname_imag);
+      free(c[i].FFT);
+      break;
+    case CNUM_SORTLC:
+      /* sortvarname allocated only with a "var" keyword (issortvar);
+         not NULL-init'd otherwise, so gate on issortvar. sortvar is a
+         machinery-owned _Variable*. */
+      if (c[i].SortLC->issortvar) free(c[i].SortLC->sortvarname);
+      free(c[i].SortLC);
+      break;
+    case CNUM_CLIP:
+      /* Nclip: per-LC array allocated unconditionally in InitCommands.
+         clipvarname: NULL-init'd at parse, strdup'd only with "markclip".
+         clipvar is a machinery-owned _Variable*. */
+      free(c[i].Clip->Nclip);
+      if (c[i].Clip->clipvarname) free(c[i].Clip->clipvarname);
+      free(c[i].Clip);
+      break;
+    case CNUM_EXPRESSION: {
+      _ExpressionCommand *e = c[i].ExpressionCommand;
+      /* lhsstring/rhsstring always malloc'd in CreateExpressionCommand.
+         lhsindexstring1/2 only in the indexed branches (struct is not
+         zeroed, so gate on lhs_indx_type). tmpoutvals is registry-owned
+         (RegisterDataFromLightCurve); expression/outputvar are
+         machinery-owned. outputcolumn_buffer: InitCommands, only if
+         outputcolumn. */
+      free(e->lhsstring);
+      free(e->rhsstring);
+      if (e->lhs_indx_type == VARTOOLS_EXPRESSIONCOMMAND_INDEXTYPE_INDEXRANGE) {
+        free(e->lhsindexstring1);
+        free(e->lhsindexstring2);
+      } else if (e->lhs_indx_type ==
+                 VARTOOLS_EXPRESSIONCOMMAND_INDEXTYPE_SINGLEINDEX) {
+        free(e->lhsindexstring1);
+      }
+      if (e->outputcolumn) free(e->outputcolumn_buffer);
+      free(e);
+      break;
+    }
+    case CNUM_ENSEMBLERESCALESIG:
+      /* Three per-LC arrays allocated unconditionally in InitCommands;
+         maskvar is a machinery-owned _Variable*. */
+      free(c[i].Ensemblerescalesig->rescalefactor);
+      free(c[i].Ensemblerescalesig->chi2_old);
+      free(c[i].Ensemblerescalesig->chi2_new);
+      free(c[i].Ensemblerescalesig);
+      break;
+    case CNUM_RESCALESIG:
+      free(c[i].Rescalesig->rescalefactor);
+      free(c[i].Rescalesig->chi2_old);
+      free(c[i].Rescalesig->chi2_new);
+      free(c[i].Rescalesig);
+      break;
+    case CNUM_PRINT: {
+      _PrintCommand *pr = c[i].PrintCommand;
+      int j, k;
+      /* dataptr[j] is a per-LC scratch array allocated in InitCommands,
+         sized by the variable's datatype; mirror that switch so we free
+         only the slots that were allocated (STRING is a nested char*[slots]).
+         vars[] elements are machinery-owned _Variable* (free the array only).
+         colnames only exists with "columnnames" (not NULL-init'd -> gate on
+         iscolname); formatstrings only with "format" (gate on isformat). */
+      for (j = 0; j < pr->Nvars; j++) {
+        switch (pr->vars[j]->datatype) {
+        case VARTOOLS_TYPE_STRING: {
+          char **sp = (char **) pr->dataptr[j];
+          for (k = 0; k < slots; k++)
+            free(sp[k]);
+          free(pr->dataptr[j]);
+          break;
+        }
+        case VARTOOLS_TYPE_NUMERIC:
+        case VARTOOLS_TYPE_CONVERTJD:
+        case VARTOOLS_TYPE_DOUBLE:
+        case VARTOOLS_TYPE_FLOAT:
+        case VARTOOLS_TYPE_INT:
+        case VARTOOLS_TYPE_SHORT:
+        case VARTOOLS_TYPE_LONG:
+        case VARTOOLS_TYPE_CHAR:
+          free(pr->dataptr[j]);
+          break;
+        }
+        free(pr->varnames[j]);
+      }
+      free(pr->dataptr);
+      free(pr->varnames);
+      free(pr->vars);
+      free(pr->colindx);
+      if (pr->iscolname) {
+        for (j = 0; j < pr->Nvars; j++)
+          free(pr->colnames[j]);
+        free(pr->colnames);
+      }
+      if (pr->isformat) {
+        for (j = 0; j < pr->Nvars; j++)
+          free(pr->formatstrings[j]);
+        free(pr->formatstrings);
+      }
+      free(pr);
+      break;
+    }
+    case CNUM_DECORR: {
+      _Decorr *dc = c[i].Decorr;
+      int j, k;
+      /* b/b_err: per-LC 2-D from InitCommands (rows only when
+         N_decorrterms_total>0). chi2val: per-LC array. */
+      for (k = 0; k < slots; k++) {
+        if (dc->N_decorrterms_total > 0) {
+          free(dc->b[k]);
+          free(dc->b_err[k]);
+        }
+      }
+      free(dc->b);
+      free(dc->b_err);
+      free(dc->chi2val);
+      /* parse-time arrays */
+      for (j = 0; j < dc->N_globalterms; j++)
+        free(dc->global_file_names[j]);
+      free(dc->global_file_names);
+      free(dc->globalfile_order);
+      free(dc->lc_order);
+      free(dc->lc_columns);
+      /* lcdecorr_terms_in: outer array command-owned; rows are registry-owned
+         (RegisterDataFromLightCurve). decorr_terms is wholly registry-owned
+         (not freed here). */
+      if (dc->N_lcterms > 0) free(dc->lcdecorr_terms_in);
+      if (dc->N_decorrterms > 0) free(dc->order);
+      /* global decorr data (NULL-init'd at parse, filled by ReadGlobalDecorr);
+         either stringid+idx or JD depending on matchstringid. */
+      if (dc->globaldecorr_stringid) {
+        for (k = 0; k < dc->size_globaldecorrvector; k++)
+          free(dc->globaldecorr_stringid[k]);
+        free(dc->globaldecorr_stringid);
+      }
+      if (dc->globaldecorr_stringid_idx) free(dc->globaldecorr_stringid_idx);
+      if (dc->globaldecorr_JD) free(dc->globaldecorr_JD);
+      if (dc->globaldecorr_terms) {
+        for (k = 0; k < dc->size_globaldecorrvector; k++)
+          free(dc->globaldecorr_terms[k]);
+        free(dc->globaldecorr_terms);
+      }
+      free(dc);
+      break;
+    }
+    case CNUM_FOURIERFILTER: {
+      _FourierFilter *ff = c[i].FourierFilter;
+      /* Five per-LC output arrays from InitCommands. */
+      free(ff->mean_mag);
+      free(ff->rms_in);
+      free(ff->rms_out);
+      free(ff->nfreqcalc);
+      free(ff->nfreqfilt);
+      /* Command-owned expr/output strings, all NULL-init'd in the parser.
+         The maxfreq/minfreq/resample_delta/gapbreak value arrays are
+         registry-owned (RegisterDataFrom*) or NULL; the _Expression and
+         _Variable fields and linkedcolumns are machinery-owned. */
+      if (ff->filter_exprstring) free(ff->filter_exprstring);
+      if (ff->resample_delta_exprstring) free(ff->resample_delta_exprstring);
+      if (ff->gapbreak_exprstring) free(ff->gapbreak_exprstring);
+      if (ff->maxfreq_exprstring) free(ff->maxfreq_exprstring);
+      if (ff->minfreq_exprstring) free(ff->minfreq_exprstring);
+      if (ff->ofourier_dir) free(ff->ofourier_dir);
+      if (ff->ofourier_format) free(ff->ofourier_format);
+      free(ff);
+      break;
+    }
+    case CNUM_INJECTTRANSIT: {
+      int j;
+      /* paraminject[j] (j<Nparam): per-LC arrays from InitCommands. paramspec[]
+         is registry-owned; paramexpr/paramvar are machinery-owned;
+         modeloutdir/modelsuffix are fixed char[]. */
+      for (j = 0; j < c[i].Injecttransit->Nparam; j++)
+        free(c[i].Injecttransit->paraminject[j]);
+      free(c[i].Injecttransit);
+      break;
+    }
+    case CNUM_ADDFITSKEYWORD:
+      /* keyname/string_fixval/comment_string all NULL-init'd at parse; keyname
+         is always set, the others conditionally. keyval_var/lcnumvar are
+         machinery-owned _Variable*. */
+      if (c[i].AddFitsKeyword->keyname) free(c[i].AddFitsKeyword->keyname);
+      if (c[i].AddFitsKeyword->string_fixval)
+        free(c[i].AddFitsKeyword->string_fixval);
+      if (c[i].AddFitsKeyword->comment_string)
+        free(c[i].AddFitsKeyword->comment_string);
+      free(c[i].AddFitsKeyword);
+      break;
+    case CNUM_DIFFFLUXTOMAG:
+      /* magstar registered via RegisterDataFromInputList (registry-owned);
+         the VT_PARAM companions are machinery-owned. No command heap. */
+      free(c[i].DiffFluxtomag);
+      break;
+    case CNUM_ADDNOISE:
+      /* All per-param double** (gammaval/sig_r/sig_w/rho_r/nu_r/bintime) are
+         registered via RegisterDataFrom* (registry-owned); the _Variable and
+         _Expression companions are machinery-owned. No command heap. */
+      free(c[i].AddNoise);
+      break;
+    case CNUM_CONVERTTIME:
+      /* All ra/dec/ppm/obs-coord double** and double* are registered via
+         RegisterDataFrom* (registry-owned); ephemfile/leapsecfile/planetdatafile
+         are fixed char[MAXLEN]; expr fields are machinery-owned. No command heap. */
+      free(c[i].ConvertTime);
+      break;
+    case CNUM_FINDBLENDS: {
+      _FindBlends *fb = c[i].FindBlends;
+      int k;
+      /* varx/vary/blendamps: per-LC arrays from InitCommands.  varnames and
+         varblendnames: char*[slots], each row a MAXLEN buffer.  periods:
+         [slots][1] allocated only when pertype != PERTYPE_SPECIFIED (list mode
+         registers it via RegisterDataFromInputList).  varxyin is likewise
+         registry-owned; linkedcolumn and linkedcolumn_varname are machinery-
+         owned; starlistname and outmatchesfilename are fixed char[]. */
+      free(fb->varx);
+      free(fb->vary);
+      free(fb->blendamps);
+      for (k = 0; k < slots; k++) {
+        free(fb->varnames[k]);
+        free(fb->varblendnames[k]);
+      }
+      free(fb->varnames);
+      free(fb->varblendnames);
+      if (fb->pertype != PERTYPE_SPECIFIED)
+        free_2d(fb->periods, slots);
+      free(fb);
+      break;
+    }
+    case CNUM_GETLSAMPTHRESH: {
+      _GetLSAmpThresh *g = c[i].GetLSAmpThresh;
+      /* period: [slots][1] from InitCommands only when pertype != SPECIFIED
+         (list mode registers it via RegisterDataFromInputList => registry-
+         owned).  ampthresh_scale/amp: per-LC arrays always allocated.  line:
+         getline buffer malloc'd at parse.  listfile: opened once at parse only
+         in "file" mode (harm_specsigflag==1) and never closed elsewhere; the
+         per-LC infile is opened and fclosed inside getlsampthresh() itself. */
+      if (g->pertype != PERTYPE_SPECIFIED)
+        free_2d(g->period, slots);
+      free(g->ampthresh_scale);
+      free(g->amp);
+      free(g->line);
+      if (g->harm_specsigflag == 1 && g->listfile) fclose(g->listfile);
+      free(g);
+      break;
+    }
+    case CNUM_WWZ:
+      free_wwz(c[i].WWZ);
+      break;
+    case CNUM_BLSFIXDURTC:
+      free_bls_fix_dur_tc(p, c[i].BlsFixDurTc, slots);
+      break;
+    case CNUM_BLSFIXPERDURTC:
+      free_bls_fix_per_dur_tc(c[i].BlsFixPerDurTc, slots);
+      break;
+    case CNUM_MANDELAGOLTRANSIT:
+      free_mandelagoltransit(c[i].MandelAgolTransit, slots);
+      break;
+    case CNUM_SOFTENEDTRANSIT:
+      free_softenedtransit(c[i].SoftenedTransit, slots);
+      break;
+    case CNUM_STARSPOT:
+      free_starspot(c[i].Starspot, slots);
+      break;
+    case CNUM_MICROLENS:
+      free_microlens(c[i].MicroLens);
+      break;
+    case CNUM_TFA:
+      free_tfa(p, c[i].TFA, slots);
+      break;
+    case CNUM_SYSREM:
+      free_sysrem(p, c[i].Sysrem, slots);
+      break;
+    case CNUM_TFA_SR:
+      free_tfa_sr(p, c[i].TFA_SR, slots);
+      break;
+    case CNUM_LINFIT:
+      free_linfit(c[i].Linfit, slots);
+      break;
+    case CNUM_NONLINFIT:
+      free_nonlinfit(p, c[i].Nonlinfit, slots);
+      break;
+    case CNUM_IF:
+      free_if(c[i].IfCommand);
+      break;
+    case CNUM_MATCHCOMMAND:
+      free_matchcommand(c[i].MatchCommand);
+      break;
+    case CNUM_SAVELC:
+      free_savelc_arrays(c[i].Savelc, slots);
+      free(c[i].Savelc);
+      break;
+    case CNUM_COPYLC: {
+      _CopyLC *cp = c[i].CopyLC;
+      int j;
+      /* cp->s is aliased by c[i].Savelc (set in parsecommandline); free the
+         shared _Savelc exactly once, via the CopyLC handle. */
+      free_savelc_arrays(cp->s, slots);
+      free(cp->s);
+      free_savelistdata(cp->SaveListData, slots);
+      for (j = 0; j < slots; j++) {
+        if (cp->IfStack[j] != NULL) {
+          /* IfPtrs elements are _IfStruct owned by the -if commands. */
+          free(cp->IfStack[j]->IfPtrs);
+          free(cp->IfStack[j]->istrue);
+          free(cp->IfStack[j]);
+        }
+        if (cp->sizearray_IfStruct_wasfoundtrue_copy[j] > 0)
+          free(cp->IfStruct_wasfoundtrue_copy[j]);
+      }
+      free(cp->IfStack);
+      free(cp->IfStruct_wasfoundtrue_copy);
+      free(cp->sizearray_IfStruct_wasfoundtrue_copy);
+      if (cp->lcid_tothreadid) free(cp->lcid_tothreadid);
+      free(cp);
+      break;
+    }
+    case CNUM_RESTRICTTIMES:
+      free_restricttimes(c[i].RestrictTimes, slots);
+      break;
+    case CNUM_RESTORETIMES:
+      /* ->RestrictTimes aliases an earlier -restricttimes command's struct
+         (set in parsecommandline); it is freed by that command's case. */
+      free(c[i].RestoreTimes);
+      break;
+    case CNUM_RESTORELC:
+      if (c[i].Restorelc->ispartialrestore) {
+        int k;
+        for (k = 0; k < c[i].Restorelc->Nrestorevars; k++)
+          free(c[i].Restorelc->restorevarnames[k]);
+        free(c[i].Restorelc->restorevarnames);
+      }
+      /* restorevars[] holds machinery-owned _Variable*; free the array only. */
+      if (c[i].Restorelc->restorevars) free(c[i].Restorelc->restorevars);
+      free(c[i].Restorelc);
+      break;
+    default:
+      /* Command types without a case above are NOT yet freed here, and
+         vartools_free_pipeline frees only the p-level globals and the Command
+         array itself -- so their sub-struct and InitCommands per-LC arrays
+         currently leak at teardown.  Coverage is being extended type by type;
+         until then free_shared_params (run for every command above) still
+         reclaims their shared setparam/prior_var/outcolumn_suffix fields. */
+      break;
+    }
+  }
 }
