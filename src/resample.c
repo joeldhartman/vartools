@@ -1438,7 +1438,7 @@ void DoResample(ProgramData *p, _Resample *c, int threadid, int lcid)
       if(c->delt_source == VARTOOLS_SOURCE_FIXED) {
 	delt = c->delt_fix;
       }
-      else if(c->delt_source = VARTOOLS_SOURCE_COMPUTED) {
+      else if(c->delt_source == VARTOOLS_SOURCE_COMPUTED) {
 	/* Find the minimum non-zero separation in the lc */
 	delt = p->t[threadid][1]-p->t[threadid][0];
 	for(j=2; j < p->NJD[threadid]; j++) {
@@ -1567,7 +1567,11 @@ void DoResample(ProgramData *p, _Resample *c, int threadid, int lcid)
 
   if(line != NULL)
     free(line);
-  if(t_out != NULL)
+  /* In file-"fix" mode t_out aliases the persistent c->t_resamp grid (set at
+     1379), which is read once and reused for every light curve -- freeing it
+     here left c->t_resamp dangling (double-free on reuse and at pipeline
+     teardown).  Only free t_out when it is a per-call buffer. */
+  if(t_out != NULL && t_out != c->t_resamp)
     free(t_out);
   if(delt_in_vals != NULL)
     free(delt_in_vals);
@@ -1685,7 +1689,19 @@ int ParseResampleCommand(int *iret, int argc, char **argv, ProgramData *p,
   c->Nresamp_source = -1;
   c->use_file = 0;
   c->delt_source = VARTOOLS_SOURCE_COMPUTED;
-  
+
+  /* NULL-initialise the command-owned heap pointers so pipeline teardown
+     (FreeCommands) can free them with a plain non-NULL test, independent of
+     the *_source fields (which some run paths mutate -- e.g. the delt_source
+     assignment bug at the "else if" below). */
+  c->tstart_exprstring = NULL;
+  c->tstop_exprstring = NULL;
+  c->Nresamp_exprstring = NULL;
+  c->delt_exprstring = NULL;
+  c->minsep_exprstring = NULL;
+  c->resample_filename_fix = NULL;
+  c->t_resamp = NULL;
+
   i++;
   if(i < argc) {
     if(!strcmp(argv[i],"file")) {
@@ -1741,7 +1757,8 @@ int ParseResampleCommand(int *iret, int argc, char **argv, ProgramData *p,
 	  }
 	}
 	fclose(infile);
-      } 
+	free(line);   /* getline scratch buffer; was leaked (CLI path too) */
+      }
       else if(!strcmp(argv[i],"list")) {
 	c->resample_filename_source = VARTOOLS_SOURCE_INLIST;
 	c->t_column = 1;
