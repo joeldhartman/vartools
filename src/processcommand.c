@@ -1562,12 +1562,12 @@ void ProcessCommandSingle(ProgramData *p, Command *c, int lc, int thisindex, int
       }
       if(c->MandelAgolTransit->inputinclterm) {
 	c->MandelAgolTransit->bimpact[lc2] = VT_EVAL_DOUBLE(c->MandelAgolTransit, bimpact0, lc, lc2);
-	c->MandelAgolTransit->inc[lc2] = c->MandelAgolTransit->bimpact[lc2]*(1. + c->MandelAgolTransit->e[lc2]*cos(c->MandelAgolTransit->omega[lc2]))/(1. - c->MandelAgolTransit->e[lc2]*c->MandelAgolTransit->e[lc2])/(c->MandelAgolTransit->a[lc2]);
+	c->MandelAgolTransit->inc[lc2] = c->MandelAgolTransit->bimpact[lc2]*(1. + c->MandelAgolTransit->e[lc2]*sin(c->MandelAgolTransit->omega[lc2]))/(1. - c->MandelAgolTransit->e[lc2]*c->MandelAgolTransit->e[lc2])/(c->MandelAgolTransit->a[lc2]);
 	c->MandelAgolTransit->inc[lc2] = 180.*acos(c->MandelAgolTransit->inc[lc2])/M_PI;
       }
       else {
 	c->MandelAgolTransit->inc[lc2] = VT_EVAL_DOUBLE(c->MandelAgolTransit, inc0, lc, lc2);
-	c->MandelAgolTransit->bimpact[lc2] = cos(c->MandelAgolTransit->inc[lc2]*M_PI/180.)*(1. - c->MandelAgolTransit->e[lc2]*c->MandelAgolTransit->e[lc2])*(c->MandelAgolTransit->a[lc2])/(1. + c->MandelAgolTransit->e[lc2]*cos(c->MandelAgolTransit->omega[lc2]));
+	c->MandelAgolTransit->bimpact[lc2] = cos(c->MandelAgolTransit->inc[lc2]*M_PI/180.)*(1. - c->MandelAgolTransit->e[lc2]*c->MandelAgolTransit->e[lc2])*(c->MandelAgolTransit->a[lc2])/(1. + c->MandelAgolTransit->e[lc2]*sin(c->MandelAgolTransit->omega[lc2]));
       }
       c->MandelAgolTransit->sin_i[lc2] = c->MandelAgolTransit->sin_i0;
       for(i1=0;i1<4;i1++) {
@@ -3902,12 +3902,12 @@ void ProcessCommandAll(ProgramData *p, Command *c, int thisindex)
 	  }
 	  if(c->MandelAgolTransit->inputinclterm) {
 	    c->MandelAgolTransit->bimpact[lc] = VT_EVAL_DOUBLE(c->MandelAgolTransit, bimpact0, lc, lc);
-	    c->MandelAgolTransit->inc[lc] = c->MandelAgolTransit->bimpact[lc]*(1. + c->MandelAgolTransit->e[lc]*cos(c->MandelAgolTransit->omega[lc]))/(1. - c->MandelAgolTransit->e[lc]*c->MandelAgolTransit->e[lc])/(c->MandelAgolTransit->a[lc]);
+	    c->MandelAgolTransit->inc[lc] = c->MandelAgolTransit->bimpact[lc]*(1. + c->MandelAgolTransit->e[lc]*sin(c->MandelAgolTransit->omega[lc]))/(1. - c->MandelAgolTransit->e[lc]*c->MandelAgolTransit->e[lc])/(c->MandelAgolTransit->a[lc]);
 	    c->MandelAgolTransit->inc[lc] = 180.*acos(c->MandelAgolTransit->inc[lc])/M_PI;
 	  }
 	  else {
 	    c->MandelAgolTransit->inc[lc] = VT_EVAL_DOUBLE(c->MandelAgolTransit, inc0, lc, lc);
-	    c->MandelAgolTransit->bimpact[lc] = cos(c->MandelAgolTransit->inc[lc]*M_PI/180.)*(1. - c->MandelAgolTransit->e[lc]*c->MandelAgolTransit->e[lc])*(c->MandelAgolTransit->a[lc])/(1. + c->MandelAgolTransit->e[lc]*cos(c->MandelAgolTransit->omega[lc]));
+	    c->MandelAgolTransit->bimpact[lc] = cos(c->MandelAgolTransit->inc[lc]*M_PI/180.)*(1. - c->MandelAgolTransit->e[lc]*c->MandelAgolTransit->e[lc])*(c->MandelAgolTransit->a[lc])/(1. + c->MandelAgolTransit->e[lc]*sin(c->MandelAgolTransit->omega[lc]));
 	  }
 	  //c->MandelAgolTransit->sin_i[lc] = c->MandelAgolTransit->sin_i0;
 	  for(i1=0;i1<4;i1++) {

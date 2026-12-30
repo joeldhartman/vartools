@@ -943,7 +943,7 @@ double chisqmandelagoltransit(double *p, int ma, int N, double *t, double *mag, 
   if(bimpact > 1.)
     bimpact = 1.;
 
-  cos_i = bimpact*(1. + e*cos(omega))/(1. - e*e)/(a);
+  cos_i = bimpact*(1. + e*sin(omega))/(1. - e*e)/(a);
   if(cos_i > 1.)
     cos_i = 1.;
   else if(cos_i < -1.)
@@ -1345,7 +1345,7 @@ void fitmandelagoltransit_amoeba(ProgramData *programdat, int N, double *t, doub
 	  //*T0 = (*T0 + (phase0_final - phase0_init)*p[k][0]);
 	  //*P = p[k][0];
 	  *r = p[k][2]; *a = p[k][3]; *bimpact = p[k][4]; *e = p[k][5]; *omega = p[k][6]; *mconst = p[k][7]; ldcoeffs[0] = p[k][9]; ldcoeffs[1] = p[k][10]; ldcoeffs[2] = p[k][11]; ldcoeffs[3] = p[k][12]; *K = p[k][13]; *gamma = p[k][14];
-	  *inc = (*bimpact)*(1. + *e)*cos(*omega)/(1. - (*e)*(*e))/(*a);
+	  *inc = (*bimpact)*(1. + (*e)*sin(*omega))/(1. - (*e)*(*e))/(*a);
 	  *inc = 180.*acos((*inc))/M_PI;
 	}
   }

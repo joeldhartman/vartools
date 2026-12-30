@@ -7791,4 +7791,55 @@ EOF
 fi
 rm -f $synlc
 
+
+# -MandelAgolTransit eccentric b <-> i conversion: at conjunction (nu=pi/2-w),
+# b = (a/R*) cos(i) (1-e^2)/(1+e sin(w)); fixing i=87 deg with e=0.3, w=90 or
+# w=200 must round-trip inc=87.0 and match the analytic impact parameter.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -MandelAgolTransit eccentric b <-> i conversion" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<200;i++) printf "%.6f 10.0 0.001\n", 2459000.0+10.0*i/200.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <flat LC> -ascii -oneline -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0.3 90 10 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 0 0
+./vartools -i <flat LC> -ascii -oneline -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0.3 200 10 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 0 0
+(output inc must be 87.0 in both cases, not 90.0 or 95.1, and bimpact must use 1+e*sin(omega))
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0.3 90 10 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+inc90=$(awk -F'=' '/MandelAgolTransit_inc_0/{print $2+0; exit}' $testout)
+b90=$(awk -F'=' '/MandelAgolTransit_bimpact_0/{print $2+0; exit}' $testout)
+
+$VARTOOLS -i $synlc -ascii -oneline -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0.3 200 10 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+inc200=$(awk -F'=' '/MandelAgolTransit_inc_0/{print $2+0; exit}' $testout)
+b200=$(awk -F'=' '/MandelAgolTransit_bimpact_0/{print $2+0; exit}' $testout)
+
+maok=$(awk -v i1="$inc90" -v b1="$b90" -v i2="$inc200" -v b2="$b200" 'BEGIN{
+    pi=3.141592653589793;
+    eb1=8.0*cos(87.0*pi/180.0)*(1.0-0.09)/(1.0+0.3*sin(90.0*pi/180.0));
+    eb2=8.0*cos(87.0*pi/180.0)*(1.0-0.09)/(1.0+0.3*sin(200.0*pi/180.0));
+    d1=i1-87.0; if(d1<0)d1=-d1; d2=i2-87.0; if(d2<0)d2=-d2;
+    db1=b1-eb1; if(db1<0)db1=-db1; db2=b2-eb2; if(db2<0)db2=-db2;
+    print (d1 < 1e-3 && d2 < 1e-3 && db1 < 1e-3 && db2 < 1e-3)?1:0 }')
+if (( $maok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-MandelAgolTransit eccentric b<->i wrong: w=90 inc=${inc90} b=${b90}; w=200 inc=${inc200} b=${b200}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
