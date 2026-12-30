@@ -7608,4 +7608,44 @@ EOF
 fi
 rm -f $synlc
 
+
+# -harmonicfilter peak-to-peak Amplitude with subharmonics: must scan the full
+# repeat period lcm(2..Nsubharm+1), not just one fundamental cycle.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -harmonicfilter peak-to-peak amplitude with subharmonics" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  P=1.37; twopi=6.283185307179586;
+  for(i=0;i<400;i++){
+    t=100.0+30.0*i/400.0; w=twopi*t/P;
+    m=12.0+0.1*sin(w)+0.05*cos(w)+0.03*sin(2.0*w+0.4)+0.02*cos(3.0*w)+0.04*sin(w/2.0)+0.01*cos(w/3.0);
+    printf "%.6f %.6f 0.001\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <400-pt multi-harmonic + subharmonic LC> -ascii -oneline
+    -harmonicfilter fix 1 1.37 2 2 0 fitonly
+(Killharm_Per1_Amplitude_0 must be ~0.300 over 6 periods, not ~0.244 over 1 period)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -harmonicfilter fix 1 1.37 2 2 0 fitonly > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+amp=$(awk -F'=' '/HarmonicFilter_Per1_Amplitude_0/{print $2+0; exit}' $testout)
+ampok=$(awk -v a="$amp" 'BEGIN{ print (a > 0.295 && a < 0.305)?1:0 }')
+if (( $ampok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-harmonicfilter Amplitude = ${amp} (expected ~0.300 across lcm(2,3)=6 cycles)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout

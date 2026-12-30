@@ -208,7 +208,7 @@ void dokillharms(int N, double *t, double *mag, double *sig, int Nper, double *p
   double **Amatrix, **DesignMatrix, *Avector, *Bvector, *w, **v, wmax, thresh;
   FILE *outfile = NULL;
   double am, bm, cm, step, minval, maxval, x, try, dum;
-  int mini, maxi, nstep;
+  int mini, maxi, nstep, ncycle;
   int *isclip = NULL;
   int Nclip = 0;
   ncomp = 1;
@@ -520,9 +520,16 @@ void dokillharms(int N, double *t, double *mag, double *sig, int Nper, double *p
   if(omodel)
     fclose(outfile);
 
-  /* Get the amplitudes of the model fourier series */
+  /* Get the amplitudes of the model fourier series. With subharmonics the
+     series only repeats after lcm(2,...,Nsubharm+1) periods */
   nstep = 100*(Nharm + Nsubharm + 1);
   step = 1./(double) nstep;
+  for(k=2, ncycle=1; k<=Nsubharm+1; k++) {
+    for(j=ncycle; j % k != 0; j += ncycle);
+    if(j > 5040) break;   /* limit the run time for many subharmonics */
+    ncycle = j;
+  }
+  nstep *= ncycle;
   for(p=0;p<Nper;p++)
     {
       mini = maxi = 0;
