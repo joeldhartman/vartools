@@ -1229,8 +1229,8 @@ void fitmandelagoltransit_amoeba(ProgramData *programdat, int N, double *t, doub
 	      meanval1 += mag[j]/(sig[j]*sig[j]);
 	      meanval2 += 1./(sig[j]*sig[j]);
 	    }
-	  meanval1 /= meanval2;
 	}
+      meanval1 /= meanval2;
     }
 
   /* Initialize the trial guesses */

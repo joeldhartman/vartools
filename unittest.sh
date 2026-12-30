@@ -7842,4 +7842,40 @@ EOF
 fi
 rm -f $synlc
 
+
+# -MandelAgolTransit correctlc: meanval1 /= meanval2 must happen after the loop
+# over points so the corrected light curve preserves its mean magnitude.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -MandelAgolTransit correctlc preserves mean magnitude" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<300;i++) printf "%.6f 10.0 0.001\n", 2459000.0+10.0*i/300.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <flat mag=10 LC> -ascii -oneline
+    -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0 0 10 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 1 0
+    -stats mag mean
+(corrected light curve mean magnitude must remain ~10.0, not ~0.003)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0 0 10 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 1 0 \
+    -stats mag mean > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+mmean=$(awk -F'=' '/STATS_mag_MEAN_1/{print $2+0; exit}' $testout)
+mok=$(awk -v m="$mmean" 'BEGIN{ d=m-10.0; if(d<0)d=-d; print (d < 0.05)?1:0 }')
+if (( $mok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-MandelAgolTransit correctlc lost mean level: STATS_mag_MEAN_1 = ${mmean} (expected ~10.0)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
