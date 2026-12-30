@@ -46,8 +46,7 @@ double get_rand_h_given_k(double k)
 {
   /* This function generates a random h or k given the other, assuming random e and omega */
   double maxh, u, N, C, lk, h, testd;
-  lk = fabs(k);
-  lk = log(k);
+  lk = log(fabs(k));
   maxh = sqrt(1. - k*k);
   u = rand() / (RAND_MAX + 0.0);
   N = log(maxh + sqrt(maxh*maxh + k*k)) - lk;

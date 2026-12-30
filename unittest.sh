@@ -7720,4 +7720,40 @@ EOF
 fi
 rm -f $synlc
 
+
+# -Injecttransit hk with negative fixed k and hrand: must take log(fabs(k))
+# so the drawn h and injected model are finite rather than NaN.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -Injecttransit hk hrand with negative kfix" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<200;i++) printf "%.6f 10.0 0.001\n", 20.0*i/200.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <flat LC> -ascii -oneline -randseed 1
+    -Injecttransit Pfix 3.3 Rpfix 1 Mpfix 1 phasefix 0 sinifix 0.9995
+        hk hrand kfix -0.2 Mstarfix 1 Rstarfix 1 quad ldfix 0.3 0.2 0
+(drawn h/e column must be finite, not nan)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -randseed 1 \
+    -Injecttransit Pfix 3.3 Rpfix 1 Mpfix 1 phasefix 0 sinifix 0.9995 \
+    hk hrand kfix -0.2 Mstarfix 1 Rstarfix 1 quad ldfix 0.3 0.2 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+hval=$(awk -F'=' '/Injecttransit_(e|h)_0/{gsub(/ /,"",$2); print $2; exit}' $testout)
+hok=$(awk -v v="$hval" 'BEGIN{ print (v!="nan" && v!="-nan" && v+0 > -1.0 && v+0 < 1.0)?1:0 }')
+if (( $hok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-Injecttransit hk hrand kfix -0.2 produced ${hval} (expected finite in (-1, 1))
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
