@@ -41,22 +41,15 @@
 void AOV_getfixedperiodSNR(double *p, double *pr, int N, double ave, double rms, double Pin, double *peak, double *SNR)
 {
   int i;
+  /* findX returns the index of the first element with p[i] >= Pin, so Pin
+     lies between p[i-1] and p[i] */
   i = findX(p, Pin, 0, N);
-  if(i > 0 && i < N-1)
-    {
-      (*peak) = (pr[i]*(Pin - p[i]) + pr[i+1]*(p[i+1] - Pin))/(p[i+1] - p[i]);
-    }
-  else if(i == 0)
-    {
-      if(Pin > p[0])
-	{
-	  (*peak) = (pr[i]*(Pin - p[i]) + pr[i+1]*(p[i+1] - Pin))/(p[i+1] - p[i]);
-	}
-      else
-	(*peak) = pr[0];
-    }
-  else if(i == N)
+  if(i <= 0)
+    (*peak) = pr[0];
+  else if(i >= N)
     (*peak) = pr[N - 1];
+  else
+    (*peak) = (pr[i-1]*(p[i] - Pin) + pr[i]*(Pin - p[i-1]))/(p[i] - p[i-1]);
   (*SNR) = ((*peak) - ave)/rms;
 }
 

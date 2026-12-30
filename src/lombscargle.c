@@ -49,22 +49,15 @@ void LS_getfixedperiodSNR(double *f, double *p, int N, double ave, double rms, d
   double fin;
 
   fin = 1./Pin;
+  /* findX returns the index of the first element with f[i] >= fin, so fin
+     lies between f[i-1] and f[i] */
   i = findX(f, fin, 0, N);
-  if(i > 0 && i < N - 1)
-    {
-      (*peak) = (p[i]*(fin - f[i]) + p[i+1]*(f[i+1] - fin))/(f[i+1] - f[i]);
-    }
-  else if(i == 0)
-    {
-      if(fin > f[0])
-	{
-	  (*peak) = (p[i]*(fin - f[i]) + p[i+1]*(f[i+1] - fin))/(f[i+1] - f[i]);
-	}
-      else
-	(*peak) = p[0];
-    }
-  else if(i == N)
-    (*peak) = p[N];
+  if(i <= 0)
+    (*peak) = p[0];
+  else if(i >= N)
+    (*peak) = p[N-1];
+  else
+    (*peak) = (p[i-1]*(f[i] - fin) + p[i]*(fin - f[i-1]))/(f[i] - f[i-1]);
   (*SNR) = ((*peak) - ave)/rms;
 }
 

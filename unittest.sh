@@ -7607,4 +7607,64 @@ EOF
 fi
 rm -f $synlc
 
+
+# fixperiodSNR interpolation (-LS and -aov): findX returns the first index >=
+# target, so linear interpolation must bracket [i-1, i] with standard weights.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing fixperiodSNR linear interpolation in -LS and -aov" > /dev/stderr
+
+synlc=$(mktemp)
+pgdir=$(mktemp -d)
+awk 'BEGIN{ s=1;
+  for(i=0;i<300;i++){
+    t=2459000.0+30.0*i/300.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    m=10.0+0.02*sin(6.283185307179586*t/1.234)+0.01*(g1+g2-1.0)*1.732;
+    printf "%.6f %.6f 0.01\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <300-pt sine LC> -ascii -oneline -LS 0.2 20.0 0.1 1 1 <pgdir> fixperiodSNR fix 1.3
+./vartools -i <300-pt sine LC> -ascii -oneline -aov 0.2 20.0 0.1 0.01 1 1 <pgdir> fixperiodSNR fix 1.25
+(fixperiodSNR power must match linear interpolation of the output periodogram)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -LS 0.2 20.0 0.1 1 1 $pgdir fixperiodSNR fix 1.3 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -rf $synlc $pgdir
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+lsval=$(awk -F'=' '/LS_Periodogram_Value_PeriodFix_0/{print $2+0; exit}' $testout)
+lsfap=$(awk -F'=' '/Log10_LS_Prob_PeriodFix_0/{gsub(/ /,"",$2); print $2; exit}' $testout)
+lsinterp=$(awk -v f=$(awk 'BEGIN{printf "%.17g", 1.0/1.3}') 'NR>1{
+    if($1>=f && prevf!=""){ printf "%.12g", prevp + ($2-prevp)*(f-prevf)/($1-prevf); exit }
+    prevf=$1; prevp=$2 }' "$pgdir/$(basename $synlc).ls")
+
+$VARTOOLS -i $synlc -ascii -oneline -aov 0.2 20.0 0.1 0.01 1 1 $pgdir fixperiodSNR fix 1.25 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -rf $synlc $pgdir
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+aovval=$(awk -F'=' '/AOV_PeriodFix_0/{print $2+0; exit}' $testout)
+aovinterp=$(awk 'NR>1{
+    if($1>=1.25 && prevp!=""){ printf "%.12g", prevv + ($2-prevv)*(1.25-prevp)/($1-prevp); exit }
+    prevp=$1; prevv=$2 }' "$pgdir/$(basename $synlc).aov")
+
+fixok=$(awk -v a="$lsval" -v b="$lsinterp" -v f="$lsfap" -v c="$aovval" -v d="$aovinterp" \
+    'BEGIN{ da=a-b; if(da<0)da=-da; dc=c-d; if(dc<0)dc=-dc;
+            print (da < 1e-4 && dc < 1e-3 && f != "nan" && f != "-nan")?1:0 }')
+if (( $fixok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+fixperiodSNR mismatch: LS=${lsval} (expected ${lsinterp}, log10FAP=${lsfap}), AoV=${aovval} (expected ${aovinterp})
+EOF
+    rm -rf $synlc $pgdir
+    exit 1
+fi
+rm -rf $synlc $pgdir
+
 rm -f $testc $testout $goodout
