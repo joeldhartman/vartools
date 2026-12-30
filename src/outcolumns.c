@@ -1812,7 +1812,7 @@ void CreateOutputColumns(ProgramData *p, Command *c, int Ncommands)
 	  addcolumn(p, c, l, VARTOOLS_TYPE_DOUBLE, 0, &(c[l].Injecttransit->paraminject[INJECTTR_IDX_MP]), "%9.5f", 1, 0, 0, 0, "Injecttransit_Mp_%d",l);
 	  addcolumn(p, c, l, VARTOOLS_TYPE_DOUBLE, 0, &(c[l].Injecttransit->paraminject[INJECTTR_IDX_PHASE]), "%9.5f", 1, 0, 0, 0, "Injecttransit_phase_%d",l);
 	  addcolumn(p, c, l, VARTOOLS_TYPE_DOUBLE, 0, &(c[l].Injecttransit->paraminject[INJECTTR_IDX_SINI]), "%9.5f", 1, 0, 0, 0, "Injecttransit_sin_i_%d",l);
-	  if(c[l].Injecttransit->eomegatype)
+	  if(!c[l].Injecttransit->eomegatype)
 	    {
 	      addcolumn(p, c, l, VARTOOLS_TYPE_DOUBLE, 0, &(c[l].Injecttransit->paraminject[INJECTTR_IDX_E]), "%9.5f", 1, 0, 0, 0, "Injecttransit_e_%d",l);
 	      addcolumn(p, c, l, VARTOOLS_TYPE_DOUBLE, 0, &(c[l].Injecttransit->paraminject[INJECTTR_IDX_OMEGA]), "%9.5f", 1, 0, 0, 0, "Injecttransit_omega_%d",l);

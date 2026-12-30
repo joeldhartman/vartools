@@ -7756,4 +7756,39 @@ EOF
 fi
 rm -f $synlc
 
+
+# -Injecttransit column labels: eomega mode (eomegatype==0) must label columns
+# Injecttransit_e and Injecttransit_omega, and hk mode (eomegatype==1) h and k.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -Injecttransit e/omega vs h/k output column labels" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<100;i++) printf "%.6f 10.0 0.001\n", 10.0*i/100.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <flat LC> -ascii -oneline -Injecttransit Pfix 3.3 Rpfix 1 Mpfix 1 phasefix 0 sinifix 0.9995
+    eomega efix 0.5 ofix 200 Mstarfix 1 Rstarfix 1 quad ldfix 0.3 0.2 0
+(must report Injecttransit_e_0 = 0.5 and Injecttransit_omega_0 = 200, not h/k)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -Injecttransit Pfix 3.3 Rpfix 1 Mpfix 1 phasefix 0 sinifix 0.9995 \
+    eomega efix 0.5 ofix 200 Mstarfix 1 Rstarfix 1 quad ldfix 0.3 0.2 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+hase=$(grep -c 'Injecttransit_e_0' $testout)
+hasw=$(grep -c 'Injecttransit_omega_0' $testout)
+if (( $hase != 1 || $hasw != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-Injecttransit eomega did not emit Injecttransit_e_0 / Injecttransit_omega_0 columns
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
