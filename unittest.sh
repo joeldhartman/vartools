@@ -7912,4 +7912,44 @@ EOF
 fi
 rm -f $synlc
 
+
+# -microlens output column Microlens_u0 must bind to MicroLens->u0, not f0.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -microlens Microlens_u0 column outputs u0 rather than f0" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  for(i=0;i<300;i++){
+    t=2459000.0+30.0*i/300.0;
+    u=sqrt(0.3*0.3+((t-2459015.0)/5.0)^2);
+    A=(u*u+2.0)/(u*sqrt(u*u+4.0));
+    m=15.0-2.5*log(1.0+0.7*(A-1.0))/log(10.0);
+    printf "%.6f %.6f 0.005\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <300-pt microlens LC with u0=0.3> -ascii -oneline -microlens f0 auto f1 auto u0 auto t0 auto tmax auto
+(Microlens_u0_0 must recover ~0.30 and not equal Microlens_f0_0)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -microlens f0 auto f1 auto u0 auto t0 auto tmax auto > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+u0=$(awk -F'=' '/Microlens_u0_0/{print $2+0; exit}' $testout)
+f0=$(awk -F'=' '/Microlens_f0_0/{print $2+0; exit}' $testout)
+mlok=$(awk -v u="$u0" -v f="$f0" 'BEGIN{ du=u-0.3; if(du<0)du=-du; df=u-f; if(df<0)df=-df; print (du < 0.05 && df > 0.01)?1:0 }')
+if (( $mlok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-microlens Microlens_u0_0 = ${u0}, Microlens_f0_0 = ${f0} (expected u0 ~ 0.30 != f0)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout

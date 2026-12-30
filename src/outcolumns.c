@@ -2109,7 +2109,7 @@ void CreateOutputColumns(ProgramData *p, Command *c, int Ncommands)
 	case CNUM_MICROLENS:
 	  addcolumn(p, c, l, VARTOOLS_TYPE_DOUBLE, 0, &(c[l].MicroLens->f0), "%.14g", 1, 0, 0, 0, "Microlens_f0_%d",l);
 	  addcolumn(p, c, l, VARTOOLS_TYPE_DOUBLE, 0, &(c[l].MicroLens->f1), "%.14g", 1, 0, 0, 0, "Microlens_f1_%d",l);
-	  addcolumn(p, c, l, VARTOOLS_TYPE_DOUBLE, 0, &(c[l].MicroLens->f0), "%.14g", 1, 0, 0, 0, "Microlens_u0_%d",l);
+	  addcolumn(p, c, l, VARTOOLS_TYPE_DOUBLE, 0, &(c[l].MicroLens->u0), "%.14g", 1, 0, 0, 0, "Microlens_u0_%d",l);
 	  addcolumn(p, c, l, VARTOOLS_TYPE_DOUBLE, 0, &(c[l].MicroLens->t0), "%.14g", 1, 0, 0, 0, "Microlens_t0_%d",l);
 	  addcolumn(p, c, l, VARTOOLS_TYPE_DOUBLE, 0, &(c[l].MicroLens->tmax), "%.14g", 1, 0, 0, 0, "Microlens_tmax_%d",l);
 	  addcolumn(p, c, l, VARTOOLS_TYPE_DOUBLE, 0, &(c[l].MicroLens->chi2_), "%.14g", 1, 0, 0, 0, "Microlens_chi2perdof_%d",l);
