@@ -158,10 +158,12 @@ userparams is a dummy variable
 		}
 	      j++;
 	    }
-	  else if(!varylin_coeffs[k])
+	  else if(!varylin_coeffs[k] && k == 1)
 	    {
+	      /* The constant term is not stored in Design_Matrix, and the
+		 transit term (k == 0) is subtracted below */
 	      for(i=0;i<N;i++)
-		Bvector[i] -= lin_coeffs[k]*Design_Matrix[i][k];
+		Bvector[i] -= lin_coeffs[k];
 	    }
 	}
     }

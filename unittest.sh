@@ -7994,4 +7994,46 @@ EOF
 fi
 rm -f $synlc
 
+
+# -SoftenedTransit fitmconst = 0: must subtract the constant mconst directly
+# instead of reading uninitialized columns 0..1 of Design_Matrix.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -SoftenedTransit with fitmconst = 0" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  for(i=0;i<500;i++){
+    t=2459000.0+10.0*i/500.0;
+    ph=(t-2459001.2)/3.3; ph=ph-int(ph); if(ph>0.5)ph-=1; if(ph<-0.5)ph+=1;
+    dip=(ph>-0.02 && ph<0.02)?0.012:0.0;
+    printf "%.6f %.6f 0.001\n", t, 10.0+dip;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <500-pt transit LC at mag=10, depth=0.012> -ascii -oneline
+    -SoftenedTransit 3.3 2459001.2 0.13 0.01 10.0 5.0 0 1 1 1 0 0 0 0
+(fitted delta must be ~0.012 and chi2/dof < 50, not delta ~ 10 and chi2 ~ 1e5)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -SoftenedTransit 3.3 2459001.2 0.13 0.01 10.0 5.0 0 1 1 1 0 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+delta=$(awk -F'=' '/SoftenedTransit_delta_0/{print $2+0; exit}' $testout)
+chi2=$(awk -F'=' '/SoftenedTransit_chi2perdof_0/{print $2+0; exit}' $testout)
+stok=$(awk -v d="$delta" -v c="$chi2" 'BEGIN{ print (d > 0.005 && d < 0.025 && c < 50.0)?1:0 }')
+if (( $stok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-SoftenedTransit fitmconst=0 wrong: delta=${delta}, chi2perdof=${chi2}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
