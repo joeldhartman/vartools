@@ -1209,6 +1209,7 @@ void fitmandelagoltransit_amoeba(ProgramData *programdat, int N, double *t, doub
   /* If mconst is less than zero, set it equal to the average magnitude of the light curve */
   if(*mconst < 0)
     {
+      *mconst = 0.;
       for(j=0, l = 0; j < N; j++)
 	{
 	  if(!isnan(mag[j]))

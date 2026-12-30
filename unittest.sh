@@ -7878,4 +7878,38 @@ EOF
 fi
 rm -f $synlc
 
+
+# -MandelAgolTransit automatic out-of-transit magnitude (mconst < 0): *mconst
+# must be zeroed before accumulating the average, avoiding an mconst0/N bias.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -MandelAgolTransit unbiased automatic mconst" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<100;i++) printf "%.6f 10.0 0.001\n", 2459000.0+10.0*i/100.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <100-pt flat mag=10 LC> -ascii -oneline
+    -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0 0 -1 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 0 0
+(MandelAgolTransit_mconst_0 must be 10.0, not 9.99)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0 0 -1 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+mc=$(awk -F'=' '/MandelAgolTransit_mconst_0/{print $2+0; exit}' $testout)
+mcok=$(awk -v m="$mc" 'BEGIN{ d=m-10.0; if(d<0)d=-d; print (d < 1e-4)?1:0 }')
+if (( $mcok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-MandelAgolTransit automatic mconst biased: ${mc} (expected 10.0)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
