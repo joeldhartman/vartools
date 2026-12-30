@@ -197,7 +197,7 @@ void doinjectharm(int N, double *t, double *mag, double *sig, int lc, int lcreal
 	}
       for(i=0;i<c->Nsubharm;i++)
 	{
-	  per = c->periodinject[lc] * (i + 1.0);
+	  per = c->periodinject[lc] * (i + 2.0);
 	  ph = TWOPI * (c->subharm_phase[lc][i] + (t[j]/per));
 	  m += c->subharm_amp[lc][i]*cos(ph);
 	}

@@ -7648,4 +7648,44 @@ EOF
 fi
 rm -f $synlc
 
+
+# -Injectharm subharmonics must be injected at periods 2P, 3P, ... (i + 2),
+# not P, 2P, ... (which added the first subharmonic onto the fundamental).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -Injectharm subharmonic periods (2P, 3P)" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<600;i++) printf "%.6f 10.0 0.001\n", 20.0*i/600.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <flat LC> -ascii -oneline
+    -Injectharm fix 1.37 0 ampfix 0.1 phasefix 0.2 2 ampfix 0.04 phasefix 0.3 ampfix 0.02 phasefix 0.05 0
+    -harmonicfilter fix 1 1.37 0 2 0 fitonly outampphase
+(fundamental amp ~0.10, Subharm_2 ~0.04, Subharm_3 ~0.02)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -Injectharm fix 1.37 0 ampfix 0.1 phasefix 0.2 2 ampfix 0.04 phasefix 0.3 ampfix 0.02 phasefix 0.05 0 \
+    -harmonicfilter fix 1 1.37 0 2 0 fitonly outampphase > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+a1=$(awk -F'=' '/HarmonicFilter_Per1_Fundamental_Amp_1/{print $2+0; exit}' $testout)
+a2=$(awk -F'=' '/HarmonicFilter_Per1_Subharm_Amp_2_1/{print $2+0; exit}' $testout)
+a3=$(awk -F'=' '/HarmonicFilter_Per1_Subharm_Amp_3_1/{print $2+0; exit}' $testout)
+ihok=$(awk -v a1="$a1" -v a2="$a2" -v a3="$a3" 'BEGIN{
+    d1=a1-0.1; if(d1<0)d1=-d1; d2=a2-0.04; if(d2<0)d2=-d2; d3=a3-0.02; if(d3<0)d3=-d3;
+    print (d1 < 1e-3 && d2 < 1e-3 && d3 < 1e-3)?1:0 }')
+if (( $ihok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-Injectharm subharmonics wrong: fund=${a1} (exp 0.1), sub2=${a2} (exp 0.04), sub3=${a3} (exp 0.02)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
