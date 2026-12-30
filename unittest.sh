@@ -7737,4 +7737,55 @@ EOF
 fi
 rm -f $synlc
 
+
+# -aov whiten and uselog with negative times: fmod(t[i], period) is negative
+# for t[i] < 0 and must be wrapped into [0, 1) to avoid negative bin indices.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -aov whiten and uselog with negative timestamps" > /dev/stderr
+
+lcpos=$(mktemp)
+lcneg=$(mktemp)
+awk 'BEGIN{
+  for(i=0;i<200;i++){
+    t=30.0*i/200.0;
+    m=10.0+0.05*sin(6.283185307179586*t/1.3);
+    printf "%.6f %.6f 0.01\n", t, m;
+  }
+}' > $lcpos
+awk '{ printf "%.6f %.6f %.6f\n", $1-1000.0, $2, $3 }' $lcpos > $lcneg
+
+cat > $testc <<EOF
+./vartools -i <negative-time sine LC> -ascii -oneline -aov 0.5 5.0 0.5 0.05 2 0 whiten
+./vartools -i <negative-time sine LC> -ascii -oneline -aov 0.5 5.0 0.5 0.05 2 0 uselog
+(both must succeed without heap corruption and recover the same period as positive times)
+EOF
+
+p1=$($VARTOOLS -i $lcpos -ascii -oneline -aov 0.5 5.0 0.5 0.05 2 0 whiten 2>/dev/null | awk -F'=' '/Period_1_0/{print $2+0; exit}')
+$VARTOOLS -i $lcneg -ascii -oneline -aov 0.5 5.0 0.5 0.05 2 0 whiten > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $lcpos $lcneg
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+p2=$(awk -F'=' '/Period_1_0/{print $2+0; exit}' $testout)
+
+$VARTOOLS -i $lcneg -ascii -oneline -aov 0.5 5.0 0.5 0.05 2 0 uselog > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $lcpos $lcneg
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+p3=$(awk -F'=' '/Period_1_0/{print $2+0; exit}' $testout)
+
+aovnegok=$(awk -v a="$p1" -v b="$p2" -v c="$p3" 'BEGIN{ d1=a-b; if(d1<0)d1=-d1; d2=a-c; if(d2<0)d2=-d2; print (d1 < 1e-3 && d2 < 1e-2)?1:0 }')
+if (( $aovnegok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-aov negative-time period mismatch: positive=${p1}, neg-whiten=${p2}, neg-uselog=${p3}
+EOF
+    rm -f $lcpos $lcneg
+    exit 1
+fi
+rm -f $lcpos $lcneg
+
 rm -f $testc $testout $goodout
