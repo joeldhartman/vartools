@@ -1220,7 +1220,7 @@ void Lombscargle (int N_in, double *t_in, double *mag_in, double *sig_in, double
 			    }
 			  }
 
-			  fprintf(outf," %.17g %.17g\n",wk2_whiten[j][i],tmpprob);
+			  fprintf(outf," %.17g %.17g",wk2_whiten[j][i],tmpprob);
 			}
 			fprintf(outf,"\n");
 		      }

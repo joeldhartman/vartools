@@ -7667,4 +7667,42 @@ EOF
 fi
 rm -rf $synlc $pgdir
 
+
+# -LS noGLS whiten periodogram output: each frequency row must stay on one line
+# with 1 + 2*Npeaks columns (no stray newline after each whitening cycle).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -LS noGLS whiten periodogram column formatting" > /dev/stderr
+
+synlc=$(mktemp)
+pgdir=$(mktemp -d)
+awk 'BEGIN{
+  for(i=0;i<200;i++){
+    t=30.0*i/200.0;
+    m=10.0+0.05*sin(6.283185307179586*t/1.3)+0.03*sin(6.283185307179586*t/2.1);
+    printf "%.6f %.6f 0.01\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <200-pt two-sine LC> -ascii -oneline -LS 0.5 5.0 0.5 2 1 <pgdir> noGLS whiten
+(every data row in the output .ls file must have 5 columns)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -LS 0.5 5.0 0.5 2 1 $pgdir noGLS whiten > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -rf $synlc $pgdir
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+badrows=$(awk '!/^#/{ if(NF!=5) b++; n++ } END{ print (n>0 && b==0)?0:1 }' "$pgdir/$(basename $synlc).ls")
+if (( $badrows != 0 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-LS noGLS whiten periodogram file has malformed rows (expected 5 columns per data row)
+EOF
+    rm -rf $synlc $pgdir
+    exit 1
+fi
+rm -rf $synlc $pgdir
+
 rm -f $testc $testout $goodout
