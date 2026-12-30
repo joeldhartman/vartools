@@ -8173,4 +8173,51 @@ EOF
 fi
 rm -f $synlc
 
+
+# -nonlinfit amoeba post-fit variable state: uncertainty estimation must run
+# before the final optimum evaluation so parameter variables, linfit parameters,
+# and modelvar are left at the best-fit values rather than the last +1 sigma step.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -nonlinfit amoeba leaves parameter variables at best fit" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  s=3;
+  for(i=0;i<300;i++){
+    t=10.0*i/300.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    m=10.0+0.3*exp(-(t-5.0)^2/(2.0*0.5*0.5))+0.01*(g1+g2-1.0)*1.732;
+    printf "%.6f %.6f 0.01\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <300-pt Gaussian LC> -ascii -oneline
+    -nonlinfit 'a+b*exp(-(t-c)^2/2/w^2)' 'a=9.9:0.1,b=0.25:0.1,c=4.9:0.1,w=0.6:0.1' amoeba
+    -expr scalar q2=w outputcolumn
+(q2 must equal Nonlinfit_w_BestFit_0, not best + 1 sigma)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -nonlinfit 'a+b*exp(-(t-c)^2/2/w^2)' 'a=9.9:0.1,b=0.25:0.1,c=4.9:0.1,w=0.6:0.1' amoeba \
+    -expr scalar q2=w outputcolumn > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+wbest=$(awk -F'=' '/Nonlinfit_w_BestFit_0/{print $2+0; exit}' $testout)
+q2=$(awk -F'=' '/q2/{print $2+0; exit}' $testout)
+stateok=$(awk -v a="$wbest" -v b="$q2" 'BEGIN{ d=a-b; if(d<0)d=-d; print (d < 1e-10)?1:0 }')
+if (( $stateok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-nonlinfit amoeba left variable perturbed: Nonlinfit_w_BestFit_0=${wbest}, post-fit w=${q2}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout

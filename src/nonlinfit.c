@@ -398,24 +398,18 @@ int Nonlinfit_RunAmoebaFit(ProgramData *p, _Nonlinfit *c, int threadid, int lcid
     }
   }
   
-  /* Run the model one last time with the optimum parameters to update the
-     model variables etc. */
-  c->chi2out[threadid] = EvaluateChi2NonLinFit_Final(simplex[ibest], Nparam, NJD, t, mag, err, (void *) (&s));
-  
-  for(i=0; i < c->Nparams; i++) {
-    c->param_outvals[threadid][i] = EvaluateVariable_Double(lcid, threadid, 0, c->params[i]);
-  }
-
-  
+  /* Get the uncertainties before the final evaluation of the model, because
+     the trial evaluations change the parameter variables, the linear
+     parameters and the model */
   if(c->fittype == VARTOOLS_NONLINFIT_FITTYPE_AMOEBA) {
     if(!amoeba_val) {
       for(i=0; i < c->Nparams; i++) {
 	errval = EvaluateExpression(lcid, threadid, 0, 
 				    c->paramerr_expressions[i]);
 	c->param_uncertainties[threadid][i] = 
-	  Nonlinfit_GetAmoeba_Uncertainties(c->param_outvals[threadid], i, 
+	  Nonlinfit_GetAmoeba_Uncertainties(simplex[ibest], i, 
 					    Nparam,
-					    c->chi2out[threadid], errval,
+					    chi2best, errval,
 					    NJD_touse, t_touse, mag_touse,
 					    err_touse, (void *) (&s));
       }
@@ -424,6 +418,14 @@ int Nonlinfit_RunAmoebaFit(ProgramData *p, _Nonlinfit *c, int threadid, int lcid
 	c->param_uncertainties[threadid][i] = 0.;
       }
     }
+  }
+
+  /* Run the model one last time with the optimum parameters to update the
+     model variables etc. */
+  c->chi2out[threadid] = EvaluateChi2NonLinFit_Final(simplex[ibest], Nparam, NJD, t, mag, err, (void *) (&s));
+  
+  for(i=0; i < c->Nparams; i++) {
+    c->param_outvals[threadid][i] = EvaluateVariable_Double(lcid, threadid, 0, c->params[i]);
   }
 	  
 
