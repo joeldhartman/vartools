@@ -22543,7 +22543,7 @@ $as_echo "no" >&6; }
             as_fn_error $? "Python Prefix is not known" "$LINENO" 5
         fi
         ax_python_execprefix=`${PYTHON} -c "import sys; print(sys.exec_prefix)"`
-        ax_python_version=`$PYTHON -c "import sys; print(sys.version[:3])"`
+        ax_python_version=`$PYTHON -c "import sys; print('%d.%d' % sys.version_info[:2])"`
         ax_python_includespec="-I${ax_python_prefix}/include/python${ax_python_version}"
         if test x"$python_prefix" != x"$python_execprefix"; then
             ax_python_execspec="-I${ax_python_execprefix}/include/python${ax_python_version}"
@@ -22643,7 +22643,7 @@ $as_echo "$as_me: PYTHON_LSPEC=${ax_pythonconfig_lflags}" >&6;}
             as_fn_error $? "Python Prefix is not known" "$LINENO" 5
         fi
         ax_python_execprefix=`${PYTHON} -c "import sys; print(sys.exec_prefix)"`
-        ax_python_version=`$PYTHON -c "import sys; print(sys.version[:3])"`
+        ax_python_version=`$PYTHON -c "import sys; print('%d.%d' % sys.version_info[:2])"`
         ax_python_includespec="-I${ax_python_prefix}/include/python${ax_python_version}"
         if test x"$python_prefix" != x"$python_execprefix"; then
             ax_python_execspec="-I${ax_python_execprefix}/include/python${ax_python_version}"
