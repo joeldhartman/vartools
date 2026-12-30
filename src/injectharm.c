@@ -71,7 +71,7 @@ void doinjectharm(int N, double *t, double *mag, double *sig, int lc, int lcreal
       c->periodinject[lc] = 1./c->periodinject[lc];
       break;
     case PERTYPE_LOGRANDFREQ:
-      dval = log(VT_EVAL_DOUBLE(c, minp, lcreal, lc)) + (log(VT_EVAL_DOUBLE(c, maxp, lcreal, lc)) - log(VT_EVAL_DOUBLE(c, minp, lcreal, lc)))*(rand() / (RAND_MAX + 0.0));
+      dval = log(VT_EVAL_DOUBLE(c, minf, lcreal, lc)) + (log(VT_EVAL_DOUBLE(c, maxf, lcreal, lc)) - log(VT_EVAL_DOUBLE(c, minf, lcreal, lc)))*(rand() / (RAND_MAX + 0.0));
       c->periodinject[lc] = 1./exp(dval);
       break;
     default:

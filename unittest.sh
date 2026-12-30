@@ -7688,4 +7688,36 @@ EOF
 fi
 rm -f $synlc
 
+
+# -Injectharm lograndfreq: must draw from [minf, maxf], not uninitialized
+# minp/maxp (which yielded NaN periods).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -Injectharm lograndfreq period generation" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<200;i++) printf "%.6f 10.0 0.001\n", 20.0*i/200.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <flat LC> -ascii -oneline -randseed 1 -Injectharm lograndfreq 0.5 2.0 0 ampfix 0.1 phasefix 0 0 0
+(Injectharm_Period_0 must be finite and in [0.5, 2.0])
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -randseed 1 -Injectharm lograndfreq 0.5 2.0 0 ampfix 0.1 phasefix 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+per=$(awk -F'=' '/Injectharm_Period_0/{gsub(/ /,"",$2); print $2; exit}' $testout)
+perok=$(awk -v p="$per" 'BEGIN{ print (p!="nan" && p!="-nan" && p+0 >= 0.5 && p+0 <= 2.0)?1:0 }')
+if (( $perok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-Injectharm lograndfreq gave Injectharm_Period_0 = ${per} (expected finite in [0.5, 2.0])
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
