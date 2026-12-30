@@ -21744,7 +21744,7 @@ $as_echo "#define HAVE_CFITSIO 1" >>confdefs.h
 
 
 else
-  if test "x$with_readcfitsio" != xcheck; then
+  if test "x$with_cfitsio" != xcheck; then
        { { $as_echo "$as_me:${as_lineno-$LINENO}: error: in \`$ac_pwd':" >&5
 $as_echo "$as_me: error: in \`$ac_pwd':" >&2;}
 as_fn_error $? "--with-cfitsio was given, but test for cfitsio failed
