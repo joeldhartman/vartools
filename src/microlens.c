@@ -257,8 +257,8 @@ void microlens(double *t, double *mag, double *sig, int N, int lc, int threadid,
 	  meanval1 += mag[j]/(sig[j]*sig[j]);
 	  meanval2 += 1./(sig[j]*sig[j]);
 	}
-      meanval1 /= meanval2;
     }
+  meanval1 /= meanval2;
 
   for(i=0;i<N;i++)
     mag_cpy[i] = mag[i] - meanval1;

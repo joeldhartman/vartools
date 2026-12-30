@@ -7952,4 +7952,46 @@ EOF
 fi
 rm -f $synlc
 
+
+# -microlens correctlc: meanval1 /= meanval2 must occur outside the loop so
+# correctlc preserves the baseline magnitude (~15.0 rather than ~0.05).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -microlens correctlc preserves baseline magnitude" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  for(i=0;i<300;i++){
+    t=2459000.0+30.0*i/300.0;
+    u=sqrt(0.3*0.3+((t-2459015.0)/5.0)^2);
+    A=(u*u+2.0)/(u*sqrt(u*u+4.0));
+    m=15.0-2.5*log(1.0+0.7*(A-1.0))/log(10.0);
+    printf "%.6f %.6f 0.005\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <300-pt microlens LC at mag=15> -ascii -oneline
+    -microlens f0 auto f1 auto u0 auto t0 auto tmax auto correctlc -stats mag mean
+(corrected light curve mean magnitude must remain ~14.7-15.0, not ~0.05)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -microlens f0 auto f1 auto u0 auto t0 auto tmax auto correctlc -stats mag mean > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+mmean=$(awk -F'=' '/STATS_mag_MEAN_1/{print $2+0; exit}' $testout)
+mlok=$(awk -v m="$mmean" 'BEGIN{ print (m > 14.0 && m < 16.0)?1:0 }')
+if (( $mlok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-microlens correctlc lost mean level: STATS_mag_MEAN_1 = ${mmean} (expected ~14.8)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
