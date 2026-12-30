@@ -7567,4 +7567,59 @@ fi
 rm -rf $synlc $pgdir
 
 
+
+# kurtosis and skewness central moments: adding a constant offset (12 mag) to
+# 0.3 mmag scatter must not change kurtosis or skewness (raw moments suffered
+# catastrophic cancellation).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing kurtosis and skewness invariance under mean offset" > /dev/stderr
+
+lc0=$(mktemp)
+lc12=$(mktemp)
+awk -v f0="$lc0" -v f12="$lc12" 'BEGIN{ s=7;
+  for(i=0;i<1000;i++){
+    s=(16807*s)%2147483647; u1=s/2147483647.0;
+    s=(16807*s)%2147483647; u2=s/2147483647.0;
+    x=0.0003*(u1*u1+u2-0.8333333333);
+    printf "%.6f %.12f 0.0003\n", i*1.0, x > f0;
+    printf "%.6f %.12f 0.0003\n", i*1.0, 12.0+x > f12;
+  }
+}'
+
+cat > $testc <<EOF
+Compare -stats mag skewness,kurtosis on zero-mean vs 12.0-mag-shifted 0.3 mmag LC
+(both must agree to < 1e-4)
+EOF
+
+$VARTOOLS -i $lc0 -ascii -oneline -stats mag skewness,kurtosis > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $lc0 $lc12
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+k0=$(awk -F'=' '/STATS_mag_KURTOSIS_0/{print $2+0; exit}' $testout)
+s0=$(awk -F'=' '/STATS_mag_SKEWNESS_0/{print $2+0; exit}' $testout)
+
+$VARTOOLS -i $lc12 -ascii -oneline -stats mag skewness,kurtosis > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $lc0 $lc12
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+k12=$(awk -F'=' '/STATS_mag_KURTOSIS_0/{print $2+0; exit}' $testout)
+s12=$(awk -F'=' '/STATS_mag_SKEWNESS_0/{print $2+0; exit}' $testout)
+
+kok=$(awk -v k0="$k0" -v k12="$k12" -v s0="$s0" -v s12="$s12" 'BEGIN{
+    dk=k0-k12; if(dk<0)dk=-dk; ds=s0-s12; if(ds<0)ds=-ds;
+    print (dk < 1e-4 && ds < 1e-4)?1:0 }')
+if (( $kok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+kurtosis/skewness shift-invariance failed: k0=${k0} vs k12=${k12}, s0=${s0} vs s12=${s12}
+EOF
+    rm -f $lc0 $lc12
+    exit 1
+fi
+rm -f $lc0 $lc12
+
 rm -f $testc $testout $goodout

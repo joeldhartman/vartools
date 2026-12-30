@@ -619,18 +619,20 @@ double stddev(int n, double *data)
 #define DEF_KURTOSIS(type) \
 type kurtosis_##type (int n, type *data) \
 { \
+  /* Use central moments: raw moments lose all precision to cancellation when
+     the scatter is small compared to the mean */ \
   int i; \
-  long double var1 = 0, var2 = 0, var3 = 0, var4 = 0, var5; \
-  double dat;						    \
+  long double ave = 0, var2 = 0, var4 = 0, dat; \
+  for(i=0;i<n;i++) \
+    ave += (long double) data[i]; \
+  ave /= n; \
   for(i=0;i<n;i++){ \
-    dat = (double) data[i]; \
-    var1 += (long double) (dat/ (double) n); \
-    var2 += (long double) (dat*dat) / (double) n; \
-    var3 += (long double) (dat*dat*dat) / (double) n; \
-    var4 += (long double) (dat*dat*dat*dat) / (double) n; \
+    dat = (long double) data[i] - ave; \
+    dat *= dat; \
+    var2 += dat; \
+    var4 += dat*dat; \
   } \
-  /* var5 = stddev_##type(n,data); */					\
-  return((type) ((-3*(var1*var1*var1*var1)+6*(var1*var1*var2)-4*(var1*var3)+var4)/(var2*var2 - 2*var1*var1*var2 + var1*var1*var1*var1))); \
+  return((type) (n*var4/(var2*var2))); \
 }
 
 DEF_KURTOSIS(double)
@@ -647,16 +649,16 @@ double kurtosis(int n, double *data) {
 type skewness_##type (int n, type *data) \
 { \
   int i; \
-  long double var1 = 0, var2 = 0, var3 = 0, var5; \
-  double dat; \
+  long double ave = 0, var2 = 0, var3 = 0, dat; \
+  for(i=0;i<n;i++) \
+    ave += (long double) data[i]; \
+  ave /= n; \
   for(i=0;i<n;i++){ \
-    dat = (double) data[i]; \
-    var1 += (long double) (dat/(double) n); \
-    var2 += (long double) (dat*dat)/(double)n; \
-    var3 += (long double) (dat*dat*dat)/(double)n; \
+    dat = (long double) data[i] - ave; \
+    var2 += dat*dat; \
+    var3 += dat*dat*dat; \
   } \
-  var5 = pow((double)(var2 - var1*var1),1.5); \
-  return (type)((var3 - 3*var1*var2 + 2*var1*var1*var1)/var5); \
+  return (type)((var3/n)/pow((double)(var2/n),1.5)); \
 }
 
 DEF_SKEWNESS(double)
