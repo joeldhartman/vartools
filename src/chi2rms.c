@@ -158,7 +158,8 @@ double binnedchi2(int N, double *t, double *mag, double *sig, double bintime, do
 	      if((v = sumval2[jmax] - sumval2[jmin-1]) > 0)
 		{
 		  binmag[i] = (sumval1[jmax] - sumval1[jmin-1]) / v;
-		  binsig[i] = sqrt((sumval3[jmax] - sumval3[jmin-1]) / ((double) (nval[jmax] - nval[jmin] + 1) * (nval[jmax] - nval[jmin] + 1)));
+		  /* uncertainty of the error-weighted mean */
+		  binsig[i] = sqrt(1./v);
 		}
 	      else
 		{
@@ -169,7 +170,7 @@ double binnedchi2(int N, double *t, double *mag, double *sig, double bintime, do
 	  else if(jmin == 0 && sumval2[jmax] > 0.)
 	    {
 	      binmag[i] = sumval1[jmax] / sumval2[jmax];
-	      binsig[i] = sqrt(sumval3[jmax] / ((double) (nval[jmax] + 1) * (nval[jmax] + 1)));
+	      binsig[i] = sqrt(1./sumval2[jmax]);
 	    }
 	  else
 	    {
@@ -408,7 +409,8 @@ double binnedrms(int N, double *t, double *mag, double *sig, double bintime, dou
 	      if((v = sumval2[jmax] - sumval2[jmin-1]) > 0)
 		{
 		  binmag[i] = (sumval1[jmax] - sumval1[jmin-1]) / v;
-		  binsig[i] = sqrt((sumval3[jmax] - sumval3[jmin-1]) / ((double) (nval[jmax] - nval[jmin] + 1) * (nval[jmax] - nval[jmin] + 1)));
+		  /* uncertainty of the error-weighted mean */
+		  binsig[i] = sqrt(1./v);
 		}
 	      else
 		{
@@ -419,7 +421,7 @@ double binnedrms(int N, double *t, double *mag, double *sig, double bintime, dou
 	  else if(jmin == 0 && sumval2[jmax] > 0.)
 	    {
 	      binmag[i] = sumval1[jmax] / sumval2[jmax];
-	      binsig[i] = sqrt(sumval3[jmax] / ((double) (nval[jmax] + 1)*(nval[jmax] + 1)));
+	      binsig[i] = sqrt(1./sumval2[jmax]);
 	    }
 	  else
 	    {

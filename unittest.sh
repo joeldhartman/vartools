@@ -1053,9 +1053,9 @@ BLS_Npointsintransit_1_0     =   180
 BLS_Ntransits_1_0            =     4
 BLS_Npointsbeforetransit_1_0 =   142
 BLS_Npointsaftertransit_1_0  =   163
-BLS_Rednoise_1_0             =   0.00148
+BLS_Rednoise_1_0             =   0.00149
 BLS_Whitenoise_1_0           =   0.00464
-BLS_SignaltoPinknoise_1_0    =  14.96273
+BLS_SignaltoPinknoise_1_0    =  14.87776
 BLS_Period_invtransit_0      =     1.14590298
 BLS_deltaChi2_invtransit_0   = -3262.95028
 BLS_MeanMag_0                =  10.16740
@@ -1415,9 +1415,9 @@ BLSFixPer_Npointsintransit_1     =   166
 BLSFixPer_Ntransits_1            =     4
 BLSFixPer_Npointsbeforetransit_1 =   129
 BLSFixPer_Npointsaftertransit_1  =   144
-BLSFixPer_Rednoise_1             =   0.00152
+BLSFixPer_Rednoise_1             =   0.00153
 BLSFixPer_Whitenoise_1           =   0.00464
-BLSFixPer_SignaltoPinknoise_1    =  14.13959
+BLSFixPer_SignaltoPinknoise_1    =  14.06121
 BLSFixPer_deltaChi2_invtransit_1 = -2934.30109
 BLSFixPer_MeanMag_1              =  10.16740
 Mean_Mag_2                       =  10.16678
@@ -1571,16 +1571,16 @@ EOF
 
 cat > $goodout <<EOF
 #Name Chi2Bin_5.0_0 Weight_Mean_Mag_Bin_5.0_0 Chi2Bin_10.0_0 Weight_Mean_Mag_Bin_10.0_0 Chi2Bin_60.0_0 Weight_Mean_Mag_Bin_60.0_0 Chi2Bin_1440.0_0 Weight_Mean_Mag_Bin_1440.0_0 Chi2Bin_14400.0_0 Weight_Mean_Mag_Bin_14400.0_0
-EXAMPLES/1 228254.48109  10.23970 405745.83067  10.23903 1619850.72683  10.23607 6446329.92664  10.20336 14569840.53581  10.20009
-EXAMPLES/2  10710.26878  10.10721  19525.73651  10.10720  82101.02128  10.10680 172928.13393  10.10747  15967.17229  10.11131
-EXAMPLES/3     49.89202  10.16683     65.41749  10.16684    151.04489  10.16681    297.75291  10.16657    395.88712  10.16666
-EXAMPLES/4     15.04175  10.35126     23.17347  10.35126     74.10398  10.35130    247.44014  10.35135    164.13887  10.35133
-EXAMPLES/5     23.59164  10.43913     37.11690  10.43911    128.16520  10.43912    350.68371  10.43902    402.40959  10.43918
-EXAMPLES/6     10.03222  10.52737     15.47193  10.52737     41.62336  10.52735     78.01005  10.52738     75.62758  10.52748
-EXAMPLES/7     21.01770  10.56942     28.78196  10.56942     55.11081  10.56944     37.05850  10.56945     10.66248  10.56953
-EXAMPLES/8     11.74891  10.61119     19.46837  10.61119     75.72787  10.61118    235.99781  10.61118     89.56209  10.61117
-EXAMPLES/9      5.60637  10.73120      7.84047  10.73120     22.83600  10.73119     54.28169  10.73115     42.56913  10.73126
-EXAMPLES/10      8.95585  10.87751     13.58515  10.87751     36.27533  10.87748     73.19929  10.87747     82.72547  10.87762
+EXAMPLES/1 230395.25789  10.23964 412545.22601  10.23894 1732943.83344  10.23623 7892177.31208  10.20173 20369078.95009  10.19971
+EXAMPLES/2  10831.68612  10.10724  19922.38785  10.10729  90288.84194  10.10719 216235.01908  10.10791  21503.12764  10.11127
+EXAMPLES/3     50.61762  10.16684     66.90232  10.16684    162.84439  10.16681    383.08025  10.16657    537.33702  10.16666
+EXAMPLES/4     15.15195  10.35126     23.44865  10.35125     76.94472  10.35129    277.24502  10.35132    221.10835  10.35132
+EXAMPLES/5     23.85318  10.43914     37.75432  10.43912    134.15036  10.43913    404.49099  10.43902    531.90503  10.43917
+EXAMPLES/6     10.16151  10.52738     15.80929  10.52737     44.52004  10.52736     92.31762  10.52738     99.17099  10.52747
+EXAMPLES/7     21.32642  10.56942     29.40288  10.56942     58.00923  10.56944     47.69982  10.56946     12.79805  10.56953
+EXAMPLES/8     11.88429  10.61119     19.86768  10.61119     81.24618  10.61117    290.30484  10.61117    118.85583  10.61116
+EXAMPLES/9      5.67318  10.73121      7.98591  10.73121     23.87837  10.73120     64.20426  10.73115     55.71695  10.73125
+EXAMPLES/10      9.06783  10.87751     13.88154  10.87751     38.81972  10.87750     87.45801  10.87747    108.08857  10.87761
 EOF
 
 $VARTOOLS -header -l EXAMPLES/lc_list \
@@ -2346,12 +2346,12 @@ EXAMPLES/1  10.24745   0.15944   0.00101  3122 0.15946976931434603 0 0   0.00000
 EXAMPLES/2  10.11802   0.03663   0.00102  3313 0 10.0855 0   0.00000   0.00000   0.00000     0
 EXAMPLES/3  10.16674   0.00490   0.00104  3417 0 0 0  10.16674   0.00490   0.00104  3417
 EXAMPLES/4  10.35142   0.00209   0.00114  3227 0 0 0  10.35142   0.00209   0.00114  3227
-EXAMPLES/5  10.43962   0.00288   0.00114  3903 0 0 4.3605470261901687   0.00000   0.00000   0.00000     0
-EXAMPLES/6  10.52762   0.00209   0.00121  3933 0 0 4.0802664679027298   0.00000   0.00000   0.00000     0
+EXAMPLES/5  10.43962   0.00288   0.00114  3903 0 0 4.3586376523095476   0.00000   0.00000   0.00000     0
+EXAMPLES/6  10.52762   0.00209   0.00121  3933 0 0 4.0901606963673842   0.00000   0.00000   0.00000     0
 EXAMPLES/7  10.56966   0.00349   0.00116  3626 0 0 0  10.56966   0.00349   0.00116  3626
-EXAMPLES/8  10.61152   0.00225   0.00125  3957 0 0 3.3159700561447285   0.00000   0.00000   0.00000     0
-EXAMPLES/9  10.73139   0.00187   0.00133  3954 0 0 6.745669809252357   0.00000   0.00000   0.00000     0
-EXAMPLES/10  10.87781   0.00236   0.00143  3974 0 0 4.0178189593727724   0.00000   0.00000   0.00000     0
+EXAMPLES/8  10.61152   0.00225   0.00125  3957 0 0 3.3090929975631971   0.00000   0.00000   0.00000     0
+EXAMPLES/9  10.73139   0.00187   0.00133  3954 0 0 6.7631939342993697   0.00000   0.00000   0.00000     0
+EXAMPLES/10  10.87781   0.00236   0.00143  3974 0 0 4.0113152697705505   0.00000   0.00000   0.00000     0
 EOF
 
 $VARTOOLS -l EXAMPLES/lc_list -rms \
@@ -2545,9 +2545,9 @@ BLS_Npointsintransit_1_1     =   179
 BLS_Ntransits_1_1            =    10
 BLS_Npointsbeforetransit_1_1 =   227
 BLS_Npointsaftertransit_1_1  =   186
-BLS_Rednoise_1_1             =   0.00165
+BLS_Rednoise_1_1             =   0.00167
 BLS_Whitenoise_1_1           =   0.00465
-BLS_SignaltoPinknoise_1_1    =  14.88667
+BLS_SignaltoPinknoise_1_1    =  14.81388
 BLS_Period_invtransit_1      =     1.25145489
 BLS_deltaChi2_invtransit_1   = -2806.09675
 BLS_MeanMag_1                =  10.16718
@@ -2863,9 +2863,9 @@ BLS_Npointsintransit_1_0     =   146
 BLS_Ntransits_1_0            =     4
 BLS_Npointsbeforetransit_1_0 =   106
 BLS_Npointsaftertransit_1_0  =   120
-BLS_Rednoise_1_0             =   0.00158
+BLS_Rednoise_1_0             =   0.00159
 BLS_Whitenoise_1_0           =   0.00465
-BLS_SignaltoPinknoise_1_0    =  12.94447
+BLS_SignaltoPinknoise_1_0    =  12.87601
 BLS_Period_invtransit_0      =     1.14599569
 BLS_deltaChi2_invtransit_0   = -3289.67397
 BLS_MeanMag_0                =  10.16740
@@ -3222,9 +3222,9 @@ BLS_Npointsintransit_1_0     =   146
 BLS_Ntransits_1_0            =     4
 BLS_Npointsbeforetransit_1_0 =   106
 BLS_Npointsaftertransit_1_0  =   120
-BLS_Rednoise_1_0             =   0.00158
+BLS_Rednoise_1_0             =   0.00159
 BLS_Whitenoise_1_0           =   0.00465
-BLS_SignaltoPinknoise_1_0    =  12.94447
+BLS_SignaltoPinknoise_1_0    =  12.87601
 BLS_Period_invtransit_0      =     1.14599569
 BLS_deltaChi2_invtransit_0   = -3289.67397
 BLS_MeanMag_0                =  10.16740
@@ -3901,9 +3901,9 @@ BLS_Npointsintransit_1_0     =   180
 BLS_Ntransits_1_0            =     4
 BLS_Npointsbeforetransit_1_0 =   142
 BLS_Npointsaftertransit_1_0  =   163
-BLS_Rednoise_1_0             =   0.00148
+BLS_Rednoise_1_0             =   0.00149
 BLS_Whitenoise_1_0           =   0.00464
-BLS_SignaltoPinknoise_1_0    =  14.96273
+BLS_SignaltoPinknoise_1_0    =  14.87776
 BLS_Period_invtransit_0      =     1.14590298
 BLS_deltaChi2_invtransit_0   = -3262.95028
 BLS_MeanMag_0                =  10.16740
@@ -3978,16 +3978,16 @@ EOF
 
 cat > $goodout <<EOF
 #Name RMSBin_5.0_0 Expected_RMS_Bin_5.0_0 RMSBin_10.0_0 Expected_RMS_Bin_10.0_0 RMSBin_60.0_0 Expected_RMS_Bin_60.0_0 RMSBin_1440.0_0 Expected_RMS_Bin_1440.0_0 RMSBin_14400.0_0 Expected_RMS_Bin_14400.0_0
-EXAMPLES/1   0.15943   0.00048   0.15944   0.00035   0.15947   0.00016   0.15879   0.00007   0.13152   0.00003
-EXAMPLES/2   0.03659   0.00047   0.03659   0.00035   0.03649   0.00016   0.02723   0.00006   0.00378   0.00003
-EXAMPLES/3   0.00292   0.00048   0.00255   0.00035   0.00180   0.00016   0.00125   0.00006   0.00062   0.00003
-EXAMPLES/4   0.00146   0.00053   0.00135   0.00040   0.00113   0.00018   0.00092   0.00007   0.00040   0.00003
-EXAMPLES/5   0.00180   0.00051   0.00162   0.00038   0.00135   0.00017   0.00093   0.00007   0.00057   0.00003
-EXAMPLES/6   0.00130   0.00054   0.00117   0.00040   0.00090   0.00018   0.00059   0.00007   0.00025   0.00003
-EXAMPLES/7   0.00208   0.00051   0.00180   0.00038   0.00124   0.00018   0.00047   0.00007   0.00011   0.00003
-EXAMPLES/8   0.00151   0.00056   0.00142   0.00041   0.00130   0.00019   0.00096   0.00007   0.00033   0.00003
-EXAMPLES/9   0.00105   0.00060   0.00090   0.00044   0.00068   0.00020   0.00047   0.00008   0.00021   0.00003
-EXAMPLES/10   0.00139   0.00064   0.00123   0.00047   0.00092   0.00021   0.00065   0.00008   0.00030   0.00003
+EXAMPLES/1   0.15943   0.00047   0.15944   0.00035   0.15947   0.00016   0.15879   0.00006   0.13152   0.00002
+EXAMPLES/2   0.03659   0.00047   0.03659   0.00035   0.03649   0.00015   0.02723   0.00006   0.00378   0.00002
+EXAMPLES/3   0.00292   0.00048   0.00255   0.00035   0.00180   0.00016   0.00125   0.00006   0.00062   0.00002
+EXAMPLES/4   0.00146   0.00053   0.00135   0.00039   0.00113   0.00017   0.00092   0.00006   0.00040   0.00003
+EXAMPLES/5   0.00180   0.00051   0.00162   0.00037   0.00135   0.00016   0.00093   0.00006   0.00057   0.00002
+EXAMPLES/6   0.00130   0.00054   0.00117   0.00039   0.00090   0.00017   0.00059   0.00006   0.00025   0.00002
+EXAMPLES/7   0.00208   0.00051   0.00180   0.00038   0.00124   0.00017   0.00047   0.00006   0.00011   0.00002
+EXAMPLES/8   0.00151   0.00056   0.00142   0.00041   0.00130   0.00018   0.00096   0.00006   0.00033   0.00003
+EXAMPLES/9   0.00105   0.00059   0.00090   0.00043   0.00068   0.00019   0.00047   0.00007   0.00021   0.00003
+EXAMPLES/10   0.00139   0.00064   0.00123   0.00046   0.00092   0.00021   0.00065   0.00007   0.00030   0.00003
 EOF
 
 $VARTOOLS -header -l EXAMPLES/lc_list \
@@ -4029,9 +4029,9 @@ BLS_Npointsintransit_1_0     =   146
 BLS_Ntransits_1_0            =     4
 BLS_Npointsbeforetransit_1_0 =   106
 BLS_Npointsaftertransit_1_0  =   120
-BLS_Rednoise_1_0             =   0.00158
+BLS_Rednoise_1_0             =   0.00159
 BLS_Whitenoise_1_0           =   0.00465
-BLS_SignaltoPinknoise_1_0    =  12.94447
+BLS_SignaltoPinknoise_1_0    =  12.87601
 BLS_Period_invtransit_0      =     1.14599569
 BLS_deltaChi2_invtransit_0   = -3289.67397
 BLS_MeanMag_0                =  10.16740
@@ -4138,12 +4138,12 @@ STATS_mag_STDDEV_1        = 0.0048962905656505422
 STATS_mag_MEDDEV_1        = 0.0048968410484820264
 STATS_mag_MEDMEDDEV_1     = 0.0028399999999990655
 STATS_mag_MAD_1           = 0.0042117199999986143
-STATS_mag_KURTOSIS_1      = 4.9831502545166657
-STATS_mag_SKEWNESS_1      = 0.14038264034605824
-STATS_mag_PCT10.00_1      = 10.160911997073457
+STATS_mag_KURTOSIS_1      = 4.9828241743559358
+STATS_mag_SKEWNESS_1      = 0.14038276672535696
+STATS_mag_PCT10.00_1      = 10.160912
 STATS_mag_PCT20.00_1      = 10.16311
 STATS_mag_PCT80.00_1      = 10.17027
-STATS_mag_PCT90.00_1      = 10.172283998536729
+STATS_mag_PCT90.00_1      = 10.172284000000001
 STATS_mag_MAX_1           = 10.1921
 STATS_mag_MIN_1           = 10.141400000000001
 STATS_mag_SUM_1           = 34739.762240000091
@@ -4154,12 +4154,12 @@ STATS_mag2_STDDEV_1       = 0.011231063371529723
 STATS_mag2_MEDDEV_1       = 0.01123116713766443
 STATS_mag2_MEDMEDDEV_1    = 0.0076167519498877567
 STATS_mag2_MAD_1          = 0.011295643141683544
-STATS_mag2_KURTOSIS_1     = 2.9418281705218856
-STATS_mag2_SKEWNESS_1     = 0.001194929476051031
-STATS_mag2_PCT10.00_1     = 10.152328371334622
-STATS_mag2_PCT20.00_1     = 10.157470019145888
-STATS_mag2_PCT80.00_1     = 10.176434258298739
-STATS_mag2_PCT90.00_1     = 10.18130759497164
+STATS_mag2_KURTOSIS_1     = 2.9418231347888444
+STATS_mag2_SKEWNESS_1     = 0.0011949316633470242
+STATS_mag2_PCT10.00_1     = 10.15232837533661
+STATS_mag2_PCT20.00_1     = 10.157470019469043
+STATS_mag2_PCT80.00_1     = 10.176434259728811
+STATS_mag2_PCT90.00_1     = 10.181307607362699
 STATS_mag2_MAX_1          = 10.208880822707791
 STATS_mag2_MIN_1          = 10.129160734154709
 STATS_mag2_SUM_1          = 34740.238264943939
@@ -5452,7 +5452,7 @@ Name                                     = EXAMPLES/2
 PERCENTILERATIOS_amp_PCT5.00_PCT95.00_0  = 0.099200000000001509
 PERCENTILERATIOS_asym_PCT5.00_PCT95.00_0 = 1.6174142480211142
 PERCENTILERATIOS_amp_PCT1.00_PCT99.00_0  = 0.10357600000000033
-PERCENTILERATIOS_asym_PCT1.00_PCT99.00_0 = 1.6031959563790361
+PERCENTILERATIOS_asym_PCT1.00_PCT99.00_0 = 1.6031969438021787
 PERCENTILERATIOS_medmeddev_over_stddev_0 = 0.90883791042289785
 
 EOF
@@ -5478,10 +5478,10 @@ EOF
 
 cat > $goodout <<EOF
 Name                                      = EXAMPLES/2
-PERCENTILERATIOS_amp_PCT10.00_PCT90.00_0  = 0.095580015092060933
-PERCENTILERATIOS_asym_PCT10.00_PCT90.00_0 = 1.6417903599226138
-PERCENTILERATIOS_amp_PCT20.00_PCT80.00_0  = 0.082460015092062022
-PERCENTILERATIOS_asym_PCT20.00_PCT80.00_0 = 1.637875088966307
+PERCENTILERATIOS_amp_PCT10.00_PCT90.00_0  = 0.095579999999999998
+PERCENTILERATIOS_asym_PCT10.00_PCT90.00_0 = 1.6417910447761281
+PERCENTILERATIOS_amp_PCT20.00_PCT80.00_0  = 0.082459999999999312
+PERCENTILERATIOS_asym_PCT20.00_PCT80.00_0 = 1.6378758797185
 PERCENTILERATIOS_amp_PCT2.50_PCT97.50_0   = 0.10139999999999993
 PERCENTILERATIOS_asym_PCT2.50_PCT97.50_0  = 1.606683804627252
 PERCENTILERATIOS_amp_PCT5.00_PCT95.00_0   = 0.099200000000001509
@@ -5542,8 +5542,8 @@ cat > $goodout <<EOF
 Name                                     = EXAMPLES/2
 PERCENTILERATIOS_amp_PCT5.00_PCT95.00_1  = 0.098599999999999355
 PERCENTILERATIOS_asym_PCT5.00_PCT95.00_1 = 2.0621118012422577
-PERCENTILERATIOS_amp_PCT1.00_PCT99.00_1  = 0.10313402307337327
-PERCENTILERATIOS_asym_PCT1.00_PCT99.00_1 = 1.9951197643566312
+PERCENTILERATIOS_amp_PCT1.00_PCT99.00_1  = 0.10313399999999895
+PERCENTILERATIOS_asym_PCT1.00_PCT99.00_1 = 1.9951211012371894
 PERCENTILERATIOS_medmeddev_over_stddev_1 = 0.80368214904111612
 
 EOF
@@ -6816,9 +6816,9 @@ BLSFixPerDurTc_Npointsintransit_0     =   107
 BLSFixPerDurTc_Ntransits_0            =     2
 BLSFixPerDurTc_Npointsbeforetransit_0 =   150
 BLSFixPerDurTc_Npointsaftertransit_0  =    65
-BLSFixPerDurTc_Rednoise_0             =   0.00180
+BLSFixPerDurTc_Rednoise_0             =   0.00181
 BLSFixPerDurTc_Whitenoise_0           =   0.00522
-BLSFixPerDurTc_SignaltoPinknoise_0    =   1.10967
+BLSFixPerDurTc_SignaltoPinknoise_0    =   1.10433
 BLSFixPerDurTc_MeanMag_0              =  10.16740
 
 EOF
@@ -7566,5 +7566,220 @@ EOF
 fi
 rm -rf $synlc $pgdir
 
+
+
+# kurtosis and skewness central moments: adding a constant offset (12 mag) to
+# 0.3 mmag scatter must not change kurtosis or skewness (raw moments suffered
+# catastrophic cancellation).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing kurtosis and skewness invariance under mean offset" > /dev/stderr
+
+lc0=$(mktemp)
+lc12=$(mktemp)
+awk -v f0="$lc0" -v f12="$lc12" 'BEGIN{ s=7;
+  for(i=0;i<1000;i++){
+    s=(16807*s)%2147483647; u1=s/2147483647.0;
+    s=(16807*s)%2147483647; u2=s/2147483647.0;
+    x=0.0003*(u1*u1+u2-0.8333333333);
+    printf "%.6f %.12f 0.0003\n", i*1.0, x > f0;
+    printf "%.6f %.12f 0.0003\n", i*1.0, 12.0+x > f12;
+  }
+}'
+
+cat > $testc <<EOF
+Compare -stats mag skewness,kurtosis on zero-mean vs 12.0-mag-shifted 0.3 mmag LC
+(both must agree to < 1e-4)
+EOF
+
+$VARTOOLS -i $lc0 -ascii -oneline -stats mag skewness,kurtosis > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $lc0 $lc12
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+k0=$(awk -F'=' '/STATS_mag_KURTOSIS_0/{print $2+0; exit}' $testout)
+s0=$(awk -F'=' '/STATS_mag_SKEWNESS_0/{print $2+0; exit}' $testout)
+
+$VARTOOLS -i $lc12 -ascii -oneline -stats mag skewness,kurtosis > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $lc0 $lc12
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+k12=$(awk -F'=' '/STATS_mag_KURTOSIS_0/{print $2+0; exit}' $testout)
+s12=$(awk -F'=' '/STATS_mag_SKEWNESS_0/{print $2+0; exit}' $testout)
+
+kok=$(awk -v k0="$k0" -v k12="$k12" -v s0="$s0" -v s12="$s12" 'BEGIN{
+    dk=k0-k12; if(dk<0)dk=-dk; ds=s0-s12; if(ds<0)ds=-ds;
+    print (dk < 1e-4 && ds < 1e-4)?1:0 }')
+if (( $kok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+kurtosis/skewness shift-invariance failed: k0=${k0} vs k12=${k12}, s0=${s0} vs s12=${s12}
+EOF
+    rm -f $lc0 $lc12
+    exit 1
+fi
+rm -f $lc0 $lc12
+
+
+# percentiles: pct50 must equal median and pct(p) must be symmetric to
+# pct(100-p) without the -0.5/n rank shift.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing percentile median consistency and symmetry" > /dev/stderr
+
+synlc=$(mktemp)
+cat > $synlc <<EOF
+0.0 10.0 0.01
+1.0 12.0 0.01
+EOF
+
+cat > $testc <<EOF
+./vartools -i <2-pt LC: 10.0, 12.0> -ascii -oneline -stats mag median,pct25,pct50,pct75
+(pct50 must equal median = 11.0, pct25 = 10.5, pct75 = 11.5)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -stats mag median,pct25,pct50,pct75 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+med=$(awk -F'=' '/STATS_mag_MEDIAN_0/{print $2+0; exit}' $testout)
+p25=$(awk -F'=' '/STATS_mag_PCT25.00_0/{print $2+0; exit}' $testout)
+p50=$(awk -F'=' '/STATS_mag_PCT50.00_0/{print $2+0; exit}' $testout)
+p75=$(awk -F'=' '/STATS_mag_PCT75.00_0/{print $2+0; exit}' $testout)
+pctok=$(awk -v m="$med" -v p25="$p25" -v p50="$p50" -v p75="$p75" 'BEGIN{
+    dm=p50-m; if(dm<0)dm=-dm;
+    ds=(p25+p75)-(2.0*m); if(ds<0)ds=-ds;
+    print (dm < 1e-12 && ds < 1e-12)?1:0 }')
+if (( $pctok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+percentile inconsistent: median=${med}, pct25=${p25}, pct50=${p50}, pct75=${p75}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -binlc binsize ... binshift: shifting t0 backward by firstbin*binsize can
+# require one extra bin to hold observations beyond the last unshifted bin edge.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -binlc binsize with binshift preserves final bin" > /dev/stderr
+
+synlc=$(mktemp)
+outlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<100;i++) printf "%.6f %.6f 0.01\n", 0.01*i, 10.0+0.01*i }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <100-pt LC on [0, 0.99]> -binlc average binsize 0.1 binshift 0.5 tcenter -o <outlc>
+(shifted bins start at -0.05 with width 0.1, requiring 11 bins with last tcenter = 1.00)
+EOF
+
+$VARTOOLS -i $synlc -binlc average binsize 0.1 binshift 0.5 tcenter -o $outlc > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc $outlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+nbin=$(awk 'END{print NR}' $outlc)
+lastt=$(awk 'END{print $1+0}' $outlc)
+binok=$(awk -v nb="$nbin" -v lt="$lastt" 'BEGIN{ dt=lt-1.0; if(dt<0)dt=-dt; print (nb == 11 && dt < 1e-6)?1:0 }')
+if (( $binok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-binlc binshift wrong: Nbins=${nbin} (expected 11), last tcenter=${lastt} (expected 1.0)
+EOF
+    rm -f $synlc $outlc
+    exit 1
+fi
+rm -f $synlc $outlc
+
+
+# -difffluxtomag: magnitude uncertainties must be computed from the differential
+# flux (fluxstar - mag[i]) before mag[i] is overwritten with the magnitude.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -difffluxtomag magnitude uncertainty propagation" > /dev/stderr
+
+synlc=$(mktemp)
+lclist=$(mktemp)
+outdir=$(mktemp -d)
+cat > $synlc <<EOF
+0.0 -5000.0 50.0
+1.0 0.0 50.0
+2.0 5000.0 50.0
+EOF
+echo "$synlc 15.0" > $lclist
+
+cat > $testc <<EOF
+./vartools -l <list with mag_ref=15.0, df=-5000,0,+5000, sig=50> -difffluxtomag 25.0 0.0 -o <outdir>
+(expected errors: 1.0857*50/15000 = 0.003619, 0.0054285, 1.0857*50/5000 = 0.010857)
+EOF
+
+$VARTOOLS -l $lclist -difffluxtomag 25.0 0.0 -o $outdir nameformat %s.out columnformat t:%.10g,mag:%.10g,err:%.10g > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -rf $synlc $lclist $outdir
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+outf="$outdir/$(basename $synlc).out"
+e1=$(awk 'NR==1{print $3+0}' "$outf")
+e3=$(awk 'NR==3{print $3+0}' "$outf")
+dfok=$(awk -v e1="$e1" -v e3="$e3" 'BEGIN{
+    d1=e1-0.003619; if(d1<0)d1=-d1;
+    d3=e3-0.010857; if(d3<0)d3=-d3;
+    print (d1 < 1e-4 && d3 < 1e-4)?1:0 }')
+if (( $dfok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-difffluxtomag errors wrong: e1=${e1} (exp 0.003619), e3=${e3} (exp 0.010857)
+EOF
+    rm -rf $synlc $lclist $outdir
+    exit 1
+fi
+rm -rf $synlc $lclist $outdir
+
+
+# -chi2bin and -rmsbin: binned point uncertainty must match the inverse-variance
+# weighted mean (1/sqrt(sum 1/sig^2)), so heteroscedastic white noise gives
+# reduced chi2bin near 1 rather than ~0.04.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -chi2bin uncertainty for heteroscedastic white noise" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ s=19;
+  for(i=0;i<2000;i++){
+    sig=(i%2==0)?0.002:0.02;
+    g=0.0;
+    for(k=0;k<6;k++){ s=(16807*s)%2147483647; g+=s/2147483647.0; }
+    g=(g-3.0)*1.414213562;
+    printf "%.6f %.6f %.6f\n", i*0.01, 10.0+sig*g, sig;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <2000-pt heteroscedastic white-noise LC, sig=0.002/0.02> -ascii -oneline -chi2bin 1 100
+(Chi2Bin_100.0_0 must be near 1.0, in [0.5, 1.6], not ~0.04)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -chi2bin 1 100 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+c2b=$(awk -F'=' '/Chi2Bin_100.0_0/{print $2+0; exit}' $testout)
+c2ok=$(awk -v c="$c2b" 'BEGIN{ print (c > 0.5 && c < 1.6)?1:0 }')
+if (( $c2ok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-chi2bin heteroscedastic white noise gave Chi2Bin_100.0_0 = ${c2b} (expected ~1.0)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
 
 rm -f $testc $testout $goodout

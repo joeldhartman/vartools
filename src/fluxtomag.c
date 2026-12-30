@@ -98,8 +98,8 @@ void difffluxtomag(double *t, double *mag, double *sig, int N, double mag_star, 
 	}
       else
 	{
-	  mag[i] = mag2 - 2.5*log(fluxstar - mag[i])/M_LN10;
 	  sig[i] = 1.0857*sig[i]/(fluxstar - mag[i]);
+	  mag[i] = mag2 - 2.5*log(fluxstar - mag[i])/M_LN10;
 	}
     }
 }

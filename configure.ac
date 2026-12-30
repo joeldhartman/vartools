@@ -118,7 +118,7 @@ AS_IF([test "x$cfitsio_include_path_string" = x && test "x$cfitsio_lib_path_stri
      AC_DEFINE([HAVE_CFITSIO], [1],
                [Define if you have libcfitsio])
     ],
-    [if test "x$with_readcfitsio" != xcheck; then
+    [if test "x$with_cfitsio" != xcheck; then
        AC_MSG_FAILURE(
          [--with-cfitsio was given, but test for cfitsio failed])
      fi

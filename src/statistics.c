@@ -619,18 +619,20 @@ double stddev(int n, double *data)
 #define DEF_KURTOSIS(type) \
 type kurtosis_##type (int n, type *data) \
 { \
+  /* Use central moments: raw moments lose all precision to cancellation when
+     the scatter is small compared to the mean */ \
   int i; \
-  long double var1 = 0, var2 = 0, var3 = 0, var4 = 0, var5; \
-  double dat;						    \
+  long double ave = 0, var2 = 0, var4 = 0, dat; \
+  for(i=0;i<n;i++) \
+    ave += (long double) data[i]; \
+  ave /= n; \
   for(i=0;i<n;i++){ \
-    dat = (double) data[i]; \
-    var1 += (long double) (dat/ (double) n); \
-    var2 += (long double) (dat*dat) / (double) n; \
-    var3 += (long double) (dat*dat*dat) / (double) n; \
-    var4 += (long double) (dat*dat*dat*dat) / (double) n; \
+    dat = (long double) data[i] - ave; \
+    dat *= dat; \
+    var2 += dat; \
+    var4 += dat*dat; \
   } \
-  /* var5 = stddev_##type(n,data); */					\
-  return((type) ((-3*(var1*var1*var1*var1)+6*(var1*var1*var2)-4*(var1*var3)+var4)/(var2*var2 - 2*var1*var1*var2 + var1*var1*var1*var1))); \
+  return((type) (n*var4/(var2*var2))); \
 }
 
 DEF_KURTOSIS(double)
@@ -647,16 +649,16 @@ double kurtosis(int n, double *data) {
 type skewness_##type (int n, type *data) \
 { \
   int i; \
-  long double var1 = 0, var2 = 0, var3 = 0, var5; \
-  double dat; \
+  long double ave = 0, var2 = 0, var3 = 0, dat; \
+  for(i=0;i<n;i++) \
+    ave += (long double) data[i]; \
+  ave /= n; \
   for(i=0;i<n;i++){ \
-    dat = (double) data[i]; \
-    var1 += (long double) (dat/(double) n); \
-    var2 += (long double) (dat*dat)/(double)n; \
-    var3 += (long double) (dat*dat*dat)/(double)n; \
+    dat = (long double) data[i] - ave; \
+    var2 += dat*dat; \
+    var3 += dat*dat*dat; \
   } \
-  var5 = pow((double)(var2 - var1*var1),1.5); \
-  return (type)((var3 - 3*var1*var2 + 2*var1*var1*var1)/var5); \
+  return (type)((var3/n)/pow((double)(var2/n),1.5)); \
 }
 
 DEF_SKEWNESS(double)
@@ -675,7 +677,6 @@ type percentile_##type (int n, type *data, double pct) \
 { \
   int i, n1, n2; \
   double N_; \
-  double dN; \
   type temp; \
   type *data2; \
   \
@@ -687,9 +688,7 @@ type percentile_##type (int n, type *data, double pct) \
   memcpy(data2,data,n*sizeof(type)); \
   \
   \
-  dN = 1.0 / ((double) n); \
-  \
-  if(pct <= (dN/2.0)) { \
+  if(pct <= 0.) { \
     temp = data2[0]; \
     for(i = 1; i < n; i++) { \
       if(data[i] < temp) \
@@ -698,7 +697,7 @@ type percentile_##type (int n, type *data, double pct) \
     free(data2); \
     return temp; \
   } \
-  if(pct >= 100. - (dN/2.0)) { \
+  if(pct >= 100.) { \
     temp = data2[0]; \
     for(i = 1; i < n; i++) { \
       if(data2[i] > temp) \
@@ -708,7 +707,7 @@ type percentile_##type (int n, type *data, double pct) \
     return temp; \
   } \
   \
-  N_ = pct*((double) (n-1))/100. - dN/2.0; \
+  N_ = pct*((double) (n-1))/100.; \
   \
   n1 = floor((double) N_); \
   n2 = ceil((double) N_); \
@@ -743,15 +742,12 @@ type percentile_nocopy_##type (int n, type *data, double pct) \
 { \
   int i, n1, n2; \
   double N_; \
-  double dN; \
   type temp; \
   \
   if(n == 1) \
     return(data[0]); \
   \
-  dN = 1.0 / ((double) n); \
-  \
-  if(pct <= (dN/2.0)) { \
+  if(pct <= 0.) { \
     temp = data[0]; \
     for(i = 1; i < n; i++) { \
       if(data[i] < temp) \
@@ -759,7 +755,7 @@ type percentile_nocopy_##type (int n, type *data, double pct) \
     } \
     return temp; \
   } \
-  if(pct >= 100. - (dN/2.0)) { \
+  if(pct >= 100.) { \
     temp = data[0]; \
     for(i = 1; i < n; i++) { \
       if(data[i] > temp) \
@@ -768,7 +764,7 @@ type percentile_nocopy_##type (int n, type *data, double pct) \
     return temp; \
   } \
   \
-  N_ = pct*((double) (n-1))/100. - dN/2.0; \
+  N_ = pct*((double) (n-1))/100.; \
   \
   n1 = floor((double) N_); \
   n2 = ceil((double) N_); \

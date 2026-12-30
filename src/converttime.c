@@ -438,7 +438,7 @@ double jd2bjd(double jddiff, long tint, double ra, double dec, double epoch,
      relative to the center of the Earth */
     bodvcd_c ( 399, "RADII", 3, &n, abc); /* Radii of the earth */
     equatr = abc[0]; polar = abc[2]; f = (equatr - polar)/equatr;
-    georec_c(obslong, obslat, (obsalt/1000.), equatr, f, epos);
+    georec_c(obslong*M_PI/180., obslat*M_PI/180., (obsalt/1000.), equatr, f, epos);
     pxform_c("IAU_EARTH", "J2000", et, rotate);
     mxv_c(rotate, epos, jpos);
 
@@ -473,7 +473,7 @@ double bjd2jd(double bjddiff, long tint, double ra, double dec, double epoch,
   double jdoutdiffold, raorig, decorig, jdephem;
   int numiter;
 
-  int obs_x, obs_y, obs_z;
+  double obs_x, obs_y, obs_z;
 
   if(obs_coords_usexyz) {
     obs_x = obslat;
@@ -531,7 +531,7 @@ double bjd2jd(double bjddiff, long tint, double ra, double dec, double epoch,
        relative to the center of the Earth */
       bodvcd_c ( 399, "RADII", 3, &n, abc); /* Radii of the earth */
       equatr = abc[0]; polar = abc[2]; f = (equatr - polar)/equatr;
-      georec_c(obslong, obslat, (obsalt/1000.), equatr, f, epos);
+      georec_c(obslong*M_PI/180., obslat*M_PI/180., (obsalt/1000.), equatr, f, epos);
       pxform_c("IAU_EARTH", "J2000", et, rotate);
       mxv_c(rotate, epos, jpos);
 
@@ -637,7 +637,7 @@ void ParseObservatoryCode(char *code, double *obslat, double *obslong, double *o
     {"ohp", "Observatoire de Haute-Provence, France", 43.9308333, 5.71333, 650},
     {"palomar", "Palomar Observatory, California", 33.35667, 243.13665, 1706.},
     {"piszkes", "Piszkesteto Mountain Station, Hungary", 47.918, 19.895, 940.},
-    {"saao", "South African Astronomical Observatory, South Africa", 20.8107, -31.6205556, 1798.},
+    {"saao", "South African Astronomical Observatory, South Africa", -32.3758, 20.8108, 1798.},
     {"sso", "Siding Springs Observatory, Australia", -31.277039, 149.066085, 1149.},
     {"vlt", "Very Large Telescope, Cerro Paranal, Chile", -24.625, 289.5966, 2635.},
     {"wise", "Wise Observatory, Israel", 30.5958333, 34.7633333, 875}};

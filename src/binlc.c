@@ -507,6 +507,9 @@ tflag - 0 means the output time for each bin is the time at the center of the bi
 	  t0 = t0 - firstbin * binsize;
 	else
 	  t0 = t0 - firstbin / binsize;
+	/* The shifted grid can need more bins to reach the last observation */
+	if(floor((t1 - t0)/binsize) + 1 > Nbins && c->binshift_mult && firstbin > 0.)
+	  Nbins = ceil((t1 - t0)/binsize);
       }
   } else {
     if(T0source == PERTYPE_FIXCOLUMN) {
