@@ -2522,8 +2522,8 @@ Injecttransit_Rp_0           =   1.00000
 Injecttransit_Mp_0           =   1.00000
 Injecttransit_phase_0        =   0.39438
 Injecttransit_sin_i_0        =   0.96568
-Injecttransit_h_0            =   0.00000
-Injecttransit_k_0            =   0.00000
+Injecttransit_e_0            =   0.00000
+Injecttransit_omega_0        =   0.00000
 Injecttransit_Mstar_0        =   1.00000
 Injecttransit_Rstar_0        =   1.00000
 Injecttransit_ld_1_0         =   0.34710
@@ -2869,18 +2869,18 @@ BLS_SignaltoPinknoise_1_0    =  12.94447
 BLS_Period_invtransit_0      =     1.14599569
 BLS_deltaChi2_invtransit_0   = -3289.67397
 BLS_MeanMag_0                =  10.16740
-MandelAgolTransit_Period_1   =     2.12328176
-MandelAgolTransit_T0_1       = 53727.29695831
-MandelAgolTransit_r_1        =   0.09789
-MandelAgolTransit_a_1        =   9.35954
-MandelAgolTransit_bimpact_1  =   0.33094
-MandelAgolTransit_inc_1      =  87.97368
+MandelAgolTransit_Period_1   =     2.12331311
+MandelAgolTransit_T0_1       = 53727.29686966
+MandelAgolTransit_r_1        =   0.09776
+MandelAgolTransit_a_1        =   9.45045
+MandelAgolTransit_bimpact_1  =   0.32078
+MandelAgolTransit_inc_1      =  88.05483
 MandelAgolTransit_e_1        =   0.00000
 MandelAgolTransit_omega_1    =   0.00000
 MandelAgolTransit_mconst_1   =  10.16687
 MandelAgolTransit_ldcoeff1_1 =   0.34710
 MandelAgolTransit_ldcoeff2_1 =   0.31800
-MandelAgolTransit_chi2_1     =  27.06054
+MandelAgolTransit_chi2_1     =  27.05985
 
 EOF
 
@@ -2986,12 +2986,12 @@ EOF
 
 cat > $goodout <<EOF
 Name                   = EXAMPLES/4.microlensinject
-Microlens_f0_0         = 7.242316197338e-05
-Microlens_f1_0         = 7.5541525219661e-05
-Microlens_u0_0         = 7.242316197338e-05
+Microlens_f0_0         = 0.85440358096128
+Microlens_f1_0         = 0.89119209781068
+Microlens_u0_0         = 0.30985289760365
 Microlens_t0_0         = 3.9109521538222
 Microlens_tmax_0       = 53740.494617109
-Microlens_chi2perdof_0 = 4.4674961258953
+Microlens_chi2perdof_0 = 4.4674961253082
 
 EOF
 
@@ -3033,10 +3033,10 @@ Nonlinfit_c_BestFit_4    = 53731.405628420733
 Nonlinfit_c_Err_4        = 0.00090197861656010614
 Nonlinfit_d_BestFit_4    = 1.4997722086319381
 Nonlinfit_d_Err_4        = 0.0011353562531547948
-Nonlinfit_a_BestFit_4    = 10.167328282857785
-Nonlinfit_a_Err_4        = 1.7957444863607521e-05
-Nonlinfit_b_BestFit_4    = 0.10065045055297883
-Nonlinfit_b_Err_4        = 4.8262250106865319e-05
+Nonlinfit_a_BestFit_4    = 10.167335964749107
+Nonlinfit_a_Err_4        = 1.7955505962319747e-05
+Nonlinfit_b_BestFit_4    = 0.10068203775508966
+Nonlinfit_b_Err_4        = 4.8277390726995245e-05
 Nonlinfit_BestFit_Chi2_4 = 90077.830712742856
 
 EOF
@@ -3086,14 +3086,14 @@ Nonlinfit_b_BestFit_4    = 0.10068199797234947
 Nonlinfit_c_BestFit_4    = 53731.405627923843
 Nonlinfit_d_BestFit_4    = 1.4997732382607727
 Nonlinfit_BestFit_Chi2_4 = 90077.83071503813
-Nonlinfit_a_MEDIAN_4     = 10.167339206527549
-Nonlinfit_a_STDDEV_4     = 2.1634712351800478e-05
-Nonlinfit_b_MEDIAN_4     = 0.10071313795015273
-Nonlinfit_b_STDDEV_4     = 7.5501039462404719e-05
-Nonlinfit_c_MEDIAN_4     = 53731.40592424116
-Nonlinfit_c_STDDEV_4     = 0.0010974050260291169
-Nonlinfit_d_MEDIAN_4     = 1.4987003116627102
-Nonlinfit_d_STDDEV_4     = 0.001632159684888244
+Nonlinfit_a_MEDIAN_4     = 10.167336429949216
+Nonlinfit_a_STDDEV_4     = 1.9145079725418125e-05
+Nonlinfit_b_MEDIAN_4     = 0.10067740805707071
+Nonlinfit_b_STDDEV_4     = 6.0030373499521621e-05
+Nonlinfit_c_MEDIAN_4     = 53731.405735511427
+Nonlinfit_c_STDDEV_4     = 0.00093304567551516179
+Nonlinfit_d_MEDIAN_4     = 1.4998252820326348
+Nonlinfit_d_STDDEV_4     = 0.0012141964322433081
 
 EOF
 
@@ -7566,5 +7566,658 @@ EOF
 fi
 rm -rf $synlc $pgdir
 
+
+
+# -harmonicfilter subharmonic order: for Nsubharm >= 2, subharmonic k must
+# correspond to period (k+2)*P (Subharm_2 = 2P, Subharm_3 = 3P), not reversed.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -harmonicfilter subharmonic coefficient labeling" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  P=1.37; twopi=6.283185307179586;
+  for(i=0;i<400;i++){
+    t=100.0+30.0*i/400.0; w=twopi*t/P;
+    m=12.0+0.1*sin(w)+0.04*sin(w/2.0)+0.01*cos(w/3.0);
+    printf "%.6f %.6f 0.001\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <400-pt LC with 0.04*sin(w/2) + 0.01*cos(w/3)> -ascii -oneline
+    -harmonicfilter fix 1 1.37 0 2 0 fitonly outampphase
+(Subharm_2 amplitude must be ~0.04 and Subharm_3 amplitude ~0.01, not swapped)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -harmonicfilter fix 1 1.37 0 2 0 fitonly outampphase > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+a2=$(awk -F'=' '/HarmonicFilter_Per1_Subharm_Amp_2_0/{print $2+0; exit}' $testout)
+a3=$(awk -F'=' '/HarmonicFilter_Per1_Subharm_Amp_3_0/{print $2+0; exit}' $testout)
+shok=$(awk -v a2="$a2" -v a3="$a3" 'BEGIN{ print (a2 > 0.035 && a2 < 0.045 && a3 > 0.005 && a3 < 0.015)?1:0 }')
+if (( $shok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-harmonicfilter subharmonic amplitudes swapped: Subharm_2=${a2} (expected ~0.04), Subharm_3=${a3} (expected ~0.01)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -harmonicfilter peak-to-peak Amplitude with subharmonics: must scan the full
+# repeat period lcm(2..Nsubharm+1), not just one fundamental cycle.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -harmonicfilter peak-to-peak amplitude with subharmonics" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  P=1.37; twopi=6.283185307179586;
+  for(i=0;i<400;i++){
+    t=100.0+30.0*i/400.0; w=twopi*t/P;
+    m=12.0+0.1*sin(w)+0.05*cos(w)+0.03*sin(2.0*w+0.4)+0.02*cos(3.0*w)+0.04*sin(w/2.0)+0.01*cos(w/3.0);
+    printf "%.6f %.6f 0.001\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <400-pt multi-harmonic + subharmonic LC> -ascii -oneline
+    -harmonicfilter fix 1 1.37 2 2 0 fitonly
+(Killharm_Per1_Amplitude_0 must be ~0.300 over 6 periods, not ~0.244 over 1 period)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -harmonicfilter fix 1 1.37 2 2 0 fitonly > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+amp=$(awk -F'=' '/HarmonicFilter_Per1_Amplitude_0/{print $2+0; exit}' $testout)
+ampok=$(awk -v a="$amp" 'BEGIN{ print (a > 0.295 && a < 0.305)?1:0 }')
+if (( $ampok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-harmonicfilter Amplitude = ${amp} (expected ~0.300 across lcm(2,3)=6 cycles)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -Injectharm subharmonics must be injected at periods 2P, 3P, ... (i + 2),
+# not P, 2P, ... (which added the first subharmonic onto the fundamental).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -Injectharm subharmonic periods (2P, 3P)" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<600;i++) printf "%.6f 10.0 0.001\n", 20.0*i/600.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <flat LC> -ascii -oneline
+    -Injectharm fix 1.37 0 ampfix 0.1 phasefix 0.2 2 ampfix 0.04 phasefix 0.3 ampfix 0.02 phasefix 0.05 0
+    -harmonicfilter fix 1 1.37 0 2 0 fitonly outampphase
+(fundamental amp ~0.10, Subharm_2 ~0.04, Subharm_3 ~0.02)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -Injectharm fix 1.37 0 ampfix 0.1 phasefix 0.2 2 ampfix 0.04 phasefix 0.3 ampfix 0.02 phasefix 0.05 0 \
+    -harmonicfilter fix 1 1.37 0 2 0 fitonly outampphase > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+a1=$(awk -F'=' '/HarmonicFilter_Per1_Fundamental_Amp_1/{print $2+0; exit}' $testout)
+a2=$(awk -F'=' '/HarmonicFilter_Per1_Subharm_Amp_2_1/{print $2+0; exit}' $testout)
+a3=$(awk -F'=' '/HarmonicFilter_Per1_Subharm_Amp_3_1/{print $2+0; exit}' $testout)
+ihok=$(awk -v a1="$a1" -v a2="$a2" -v a3="$a3" 'BEGIN{
+    d1=a1-0.1; if(d1<0)d1=-d1; d2=a2-0.04; if(d2<0)d2=-d2; d3=a3-0.02; if(d3<0)d3=-d3;
+    print (d1 < 1e-3 && d2 < 1e-3 && d3 < 1e-3)?1:0 }')
+if (( $ihok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-Injectharm subharmonics wrong: fund=${a1} (exp 0.1), sub2=${a2} (exp 0.04), sub3=${a3} (exp 0.02)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -Injectharm lograndfreq: must draw from [minf, maxf], not uninitialized
+# minp/maxp (which yielded NaN periods).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -Injectharm lograndfreq period generation" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<200;i++) printf "%.6f 10.0 0.001\n", 20.0*i/200.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <flat LC> -ascii -oneline -randseed 1 -Injectharm lograndfreq 0.5 2.0 0 ampfix 0.1 phasefix 0 0 0
+(Injectharm_Period_0 must be finite and in [0.5, 2.0])
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -randseed 1 -Injectharm lograndfreq 0.5 2.0 0 ampfix 0.1 phasefix 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+per=$(awk -F'=' '/Injectharm_Period_0/{gsub(/ /,"",$2); print $2; exit}' $testout)
+perok=$(awk -v p="$per" 'BEGIN{ print (p!="nan" && p!="-nan" && p+0 >= 0.5 && p+0 <= 2.0)?1:0 }')
+if (( $perok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-Injectharm lograndfreq gave Injectharm_Period_0 = ${per} (expected finite in [0.5, 2.0])
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -Injecttransit hk with negative fixed k and hrand: must take log(fabs(k))
+# so the drawn h and injected model are finite rather than NaN.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -Injecttransit hk hrand with negative kfix" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<200;i++) printf "%.6f 10.0 0.001\n", 20.0*i/200.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <flat LC> -ascii -oneline -randseed 1
+    -Injecttransit Pfix 3.3 Rpfix 1 Mpfix 1 phasefix 0 sinifix 0.9995
+        hk hrand kfix -0.2 Mstarfix 1 Rstarfix 1 quad ldfix 0.3 0.2 0
+(drawn h/e column must be finite, not nan)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -randseed 1 \
+    -Injecttransit Pfix 3.3 Rpfix 1 Mpfix 1 phasefix 0 sinifix 0.9995 \
+    hk hrand kfix -0.2 Mstarfix 1 Rstarfix 1 quad ldfix 0.3 0.2 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+hval=$(awk -F'=' '/Injecttransit_(e|h)_0/{gsub(/ /,"",$2); print $2; exit}' $testout)
+hok=$(awk -v v="$hval" 'BEGIN{ print (v!="nan" && v!="-nan" && v+0 > -1.0 && v+0 < 1.0)?1:0 }')
+if (( $hok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-Injecttransit hk hrand kfix -0.2 produced ${hval} (expected finite in (-1, 1))
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -Injecttransit column labels: eomega mode (eomegatype==0) must label columns
+# Injecttransit_e and Injecttransit_omega, and hk mode (eomegatype==1) h and k.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -Injecttransit e/omega vs h/k output column labels" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<100;i++) printf "%.6f 10.0 0.001\n", 10.0*i/100.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <flat LC> -ascii -oneline -Injecttransit Pfix 3.3 Rpfix 1 Mpfix 1 phasefix 0 sinifix 0.9995
+    eomega efix 0.5 ofix 200 Mstarfix 1 Rstarfix 1 quad ldfix 0.3 0.2 0
+(must report Injecttransit_e_0 = 0.5 and Injecttransit_omega_0 = 200, not h/k)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -Injecttransit Pfix 3.3 Rpfix 1 Mpfix 1 phasefix 0 sinifix 0.9995 \
+    eomega efix 0.5 ofix 200 Mstarfix 1 Rstarfix 1 quad ldfix 0.3 0.2 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+hase=$(grep -c 'Injecttransit_e_0' $testout)
+hasw=$(grep -c 'Injecttransit_omega_0' $testout)
+if (( $hase != 1 || $hasw != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-Injecttransit eomega did not emit Injecttransit_e_0 / Injecttransit_omega_0 columns
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -MandelAgolTransit eccentric b <-> i conversion: at conjunction (nu=pi/2-w),
+# b = (a/R*) cos(i) (1-e^2)/(1+e sin(w)); fixing i=87 deg with e=0.3, w=90 or
+# w=200 must round-trip inc=87.0 and match the analytic impact parameter.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -MandelAgolTransit eccentric b <-> i conversion" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<200;i++) printf "%.6f 10.0 0.001\n", 2459000.0+10.0*i/200.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <flat LC> -ascii -oneline -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0.3 90 10 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 0 0
+./vartools -i <flat LC> -ascii -oneline -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0.3 200 10 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 0 0
+(output inc must be 87.0 in both cases, not 90.0 or 95.1, and bimpact must use 1+e*sin(omega))
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0.3 90 10 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+inc90=$(awk -F'=' '/MandelAgolTransit_inc_0/{print $2+0; exit}' $testout)
+b90=$(awk -F'=' '/MandelAgolTransit_bimpact_0/{print $2+0; exit}' $testout)
+
+$VARTOOLS -i $synlc -ascii -oneline -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0.3 200 10 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+inc200=$(awk -F'=' '/MandelAgolTransit_inc_0/{print $2+0; exit}' $testout)
+b200=$(awk -F'=' '/MandelAgolTransit_bimpact_0/{print $2+0; exit}' $testout)
+
+maok=$(awk -v i1="$inc90" -v b1="$b90" -v i2="$inc200" -v b2="$b200" 'BEGIN{
+    pi=3.141592653589793;
+    eb1=8.0*cos(87.0*pi/180.0)*(1.0-0.09)/(1.0+0.3*sin(90.0*pi/180.0));
+    eb2=8.0*cos(87.0*pi/180.0)*(1.0-0.09)/(1.0+0.3*sin(200.0*pi/180.0));
+    d1=i1-87.0; if(d1<0)d1=-d1; d2=i2-87.0; if(d2<0)d2=-d2;
+    db1=b1-eb1; if(db1<0)db1=-db1; db2=b2-eb2; if(db2<0)db2=-db2;
+    print (d1 < 1e-3 && d2 < 1e-3 && db1 < 1e-3 && db2 < 1e-3)?1:0 }')
+if (( $maok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-MandelAgolTransit eccentric b<->i wrong: w=90 inc=${inc90} b=${b90}; w=200 inc=${inc200} b=${b200}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -MandelAgolTransit correctlc: meanval1 /= meanval2 must happen after the loop
+# over points so the corrected light curve preserves its mean magnitude.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -MandelAgolTransit correctlc preserves mean magnitude" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<300;i++) printf "%.6f 10.0 0.001\n", 2459000.0+10.0*i/300.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <flat mag=10 LC> -ascii -oneline
+    -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0 0 10 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 1 0
+    -stats mag mean
+(corrected light curve mean magnitude must remain ~10.0, not ~0.003)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0 0 10 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 1 0 \
+    -stats mag mean > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+mmean=$(awk -F'=' '/STATS_mag_MEAN_1/{print $2+0; exit}' $testout)
+mok=$(awk -v m="$mmean" 'BEGIN{ d=m-10.0; if(d<0)d=-d; print (d < 0.05)?1:0 }')
+if (( $mok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-MandelAgolTransit correctlc lost mean level: STATS_mag_MEAN_1 = ${mmean} (expected ~10.0)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -MandelAgolTransit automatic out-of-transit magnitude (mconst < 0): *mconst
+# must be zeroed before accumulating the average, avoiding an mconst0/N bias.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -MandelAgolTransit unbiased automatic mconst" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<100;i++) printf "%.6f 10.0 0.001\n", 2459000.0+10.0*i/100.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <100-pt flat mag=10 LC> -ascii -oneline
+    -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0 0 -1 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 0 0
+(MandelAgolTransit_mconst_0 must be 10.0, not 9.99)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -MandelAgolTransit 3.3 2459001.2 0.1 8 i 87 0 0 -1 quad 0.4 0.2 0 0 0 0 0 0 0 0 0 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+mc=$(awk -F'=' '/MandelAgolTransit_mconst_0/{print $2+0; exit}' $testout)
+mcok=$(awk -v m="$mc" 'BEGIN{ d=m-10.0; if(d<0)d=-d; print (d < 1e-4)?1:0 }')
+if (( $mcok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-MandelAgolTransit automatic mconst biased: ${mc} (expected 10.0)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -microlens output column Microlens_u0 must bind to MicroLens->u0, not f0.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -microlens Microlens_u0 column outputs u0 rather than f0" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  for(i=0;i<300;i++){
+    t=2459000.0+30.0*i/300.0;
+    u=sqrt(0.3*0.3+((t-2459015.0)/5.0)^2);
+    A=(u*u+2.0)/(u*sqrt(u*u+4.0));
+    m=15.0-2.5*log(1.0+0.7*(A-1.0))/log(10.0);
+    printf "%.6f %.6f 0.005\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <300-pt microlens LC with u0=0.3> -ascii -oneline -microlens f0 auto f1 auto u0 auto t0 auto tmax auto
+(Microlens_u0_0 must recover ~0.30 and not equal Microlens_f0_0)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -microlens f0 auto f1 auto u0 auto t0 auto tmax auto > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+u0=$(awk -F'=' '/Microlens_u0_0/{print $2+0; exit}' $testout)
+f0=$(awk -F'=' '/Microlens_f0_0/{print $2+0; exit}' $testout)
+mlok=$(awk -v u="$u0" -v f="$f0" 'BEGIN{ du=u-0.3; if(du<0)du=-du; df=u-f; if(df<0)df=-df; print (du < 0.05 && df > 0.01)?1:0 }')
+if (( $mlok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-microlens Microlens_u0_0 = ${u0}, Microlens_f0_0 = ${f0} (expected u0 ~ 0.30 != f0)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -microlens correctlc: meanval1 /= meanval2 must occur outside the loop so
+# correctlc preserves the baseline magnitude (~15.0 rather than ~0.05).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -microlens correctlc preserves baseline magnitude" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  for(i=0;i<300;i++){
+    t=2459000.0+30.0*i/300.0;
+    u=sqrt(0.3*0.3+((t-2459015.0)/5.0)^2);
+    A=(u*u+2.0)/(u*sqrt(u*u+4.0));
+    m=15.0-2.5*log(1.0+0.7*(A-1.0))/log(10.0);
+    printf "%.6f %.6f 0.005\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <300-pt microlens LC at mag=15> -ascii -oneline
+    -microlens f0 auto f1 auto u0 auto t0 auto tmax auto correctlc -stats mag mean
+(corrected light curve mean magnitude must remain ~14.7-15.0, not ~0.05)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -microlens f0 auto f1 auto u0 auto t0 auto tmax auto correctlc -stats mag mean > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+mmean=$(awk -F'=' '/STATS_mag_MEAN_1/{print $2+0; exit}' $testout)
+mlok=$(awk -v m="$mmean" 'BEGIN{ print (m > 14.0 && m < 16.0)?1:0 }')
+if (( $mlok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-microlens correctlc lost mean level: STATS_mag_MEAN_1 = ${mmean} (expected ~14.8)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -SoftenedTransit fitmconst = 0: must subtract the constant mconst directly
+# instead of reading uninitialized columns 0..1 of Design_Matrix.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -SoftenedTransit with fitmconst = 0" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  for(i=0;i<500;i++){
+    t=2459000.0+10.0*i/500.0;
+    ph=(t-2459001.2)/3.3; ph=ph-int(ph); if(ph>0.5)ph-=1; if(ph<-0.5)ph+=1;
+    dip=(ph>-0.02 && ph<0.02)?0.012:0.0;
+    printf "%.6f %.6f 0.001\n", t, 10.0+dip;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <500-pt transit LC at mag=10, depth=0.012> -ascii -oneline
+    -SoftenedTransit 3.3 2459001.2 0.13 0.01 10.0 5.0 0 1 1 1 0 0 0 0
+(fitted delta must be ~0.012 and chi2/dof < 50, not delta ~ 10 and chi2 ~ 1e5)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -SoftenedTransit 3.3 2459001.2 0.13 0.01 10.0 5.0 0 1 1 1 0 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+delta=$(awk -F'=' '/SoftenedTransit_delta_0/{print $2+0; exit}' $testout)
+chi2=$(awk -F'=' '/SoftenedTransit_chi2perdof_0/{print $2+0; exit}' $testout)
+stok=$(awk -v d="$delta" -v c="$chi2" 'BEGIN{ print (d > 0.005 && d < 0.025 && c < 50.0)?1:0 }')
+if (( $stok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-SoftenedTransit fitmconst=0 wrong: delta=${delta}, chi2perdof=${chi2}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -nonlinfit mcmc differential-evolution proposal: inner jitter loop must not
+# overwrite partner chain index j, otherwise posterior widths are inflated up to
+# ~35% (tested against a Gaussian model with known Fisher covariance).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -nonlinfit mcmc differential-evolution posterior width" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  s=11;
+  for(i=0;i<300;i++){
+    t=10.0*i/300.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    m=10.0+0.3*exp(-(t-5.0)^2/(2.0*0.5*0.5))+0.01*(g1+g2-1.0)*1.732;
+    printf "%.6f %.6f 0.01\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <300-pt Gaussian LC> -ascii -oneline -randseed 1
+    -nonlinfit 'a+b*exp(-(t-c)^2/2/w^2)' 'a=9.9:0.01,b=0.25:0.01,c=4.9:0.01,w=0.6:0.01' mcmc Naccept 20000
+(posterior stddevs must match Fisher uncertainties within ~15%, not +30%)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -randseed 1 \
+    -nonlinfit 'a+b*exp(-(t-c)^2/2/w^2)' 'a=9.9:0.01,b=0.25:0.01,c=4.9:0.01,w=0.6:0.01' \
+    mcmc Naccept 20000 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+# Exact Fisher uncertainty for a=10, b=0.3, c=5.0, w=0.5 on 300 uniform pts in [0,10], sig=0.01:
+# sigma_b ~ 0.00242, sigma_c ~ 0.00457, sigma_w ~ 0.00484
+sb=$(awk -F'=' '/Nonlinfit_b_STDDEV_0/{print $2+0; exit}' $testout)
+sc=$(awk -F'=' '/Nonlinfit_c_STDDEV_0/{print $2+0; exit}' $testout)
+sw=$(awk -F'=' '/Nonlinfit_w_STDDEV_0/{print $2+0; exit}' $testout)
+mcok=$(awk -v sb="$sb" -v sc="$sc" -v sw="$sw" 'BEGIN{
+    print (sb > 0.0020 && sb < 0.0028 && sc > 0.0039 && sc < 0.0052 && sw > 0.0041 && sw < 0.0055)?1:0 }')
+if (( $mcok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-nonlinfit mcmc stddevs out of expected range: sb=${sb} (~0.0024), sc=${sc} (~0.0046), sw=${sw} (~0.0048)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -nonlinfit covariance ln det(C): p[] holds the diagonal of the Cholesky
+# factor L, so ln det(C) = 2 * sum(log(p[i])). For a flat LC with C = diag(0.01)
+# (60 points, s=0.1, am=0), chi2 + ln det(C) = 60 * ln(0.01) = -276.3102.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -nonlinfit covariance ln det(C) factor of 2" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<60;i++) printf "%.6f 10.0 0.1\n", 10.0*i/60.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <60-pt flat LC, sig=0.1> -ascii -oneline
+    -nonlinfit 'a' 'a=10.0:0.0001' covariance exp am=1e-12 rh=1.0 amoeba maxsteps 100
+(Nonlinfit_BestFit_Chi2_0 must be 60*ln(0.01) = -276.3102, not half = -138.1551)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -nonlinfit 'a' 'a=10.0:0.0001' covariance exp am=1e-12 rh=1.0 amoeba maxsteps 100 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+c2=$(awk -F'=' '/Nonlinfit_BestFit_Chi2_0/{print $2+0; exit}' $testout)
+c2ok=$(awk -v c="$c2" 'BEGIN{ expv=60.0*log(0.01); d=c-expv; if(d<0)d=-d; print (d < 0.01)?1:0 }')
+if (( $c2ok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-nonlinfit covariance chi2+lndet = ${c2} (expected -276.3102)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -nonlinfit covariance matern: constterm already contains Cov_amp; for nu=0.5
+# the Matern kernel must match the exponential kernel identically.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -nonlinfit covariance matern nu=0.5 matches exp kernel" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  s=3;
+  for(i=0;i<60;i++){
+    t=10.0*i/60.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    m=10.0+0.3*(g1+g2-1.0)*1.732;
+    printf "%.6f %.6f 0.1\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+Compare -nonlinfit covariance exp am=0.25 rh=1.3 vs matern am=0.25 rh=1.3 nu=0.5
+(Nonlinfit_BestFit_Chi2_0 must agree to < 1e-4)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -nonlinfit 'a' 'a=10.0:1e-7' covariance exp am=0.25 rh=1.3 amoeba maxsteps 100 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+cexp=$(awk -F'=' '/Nonlinfit_BestFit_Chi2_0/{print $2+0; exit}' $testout)
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -nonlinfit 'a' 'a=10.0:1e-7' covariance matern am=0.25 rh=1.3 nu=0.5 amoeba maxsteps 100 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+cmat=$(awk -F'=' '/Nonlinfit_BestFit_Chi2_0/{print $2+0; exit}' $testout)
+
+matok=$(awk -v a="$cexp" -v b="$cmat" 'BEGIN{ d=a-b; if(d<0)d=-d; print (d < 1e-4)?1:0 }')
+if (( $matok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-nonlinfit matern(nu=0.5) != exp: exp=${cexp}, matern=${cmat}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -nonlinfit amoeba post-fit variable state: uncertainty estimation must run
+# before the final optimum evaluation so parameter variables, linfit parameters,
+# and modelvar are left at the best-fit values rather than the last +1 sigma step.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -nonlinfit amoeba leaves parameter variables at best fit" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  s=3;
+  for(i=0;i<300;i++){
+    t=10.0*i/300.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    m=10.0+0.3*exp(-(t-5.0)^2/(2.0*0.5*0.5))+0.01*(g1+g2-1.0)*1.732;
+    printf "%.6f %.6f 0.01\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <300-pt Gaussian LC> -ascii -oneline
+    -nonlinfit 'a+b*exp(-(t-c)^2/2/w^2)' 'a=9.9:0.1,b=0.25:0.1,c=4.9:0.1,w=0.6:0.1' amoeba
+    -expr scalar q2=w outputcolumn
+(q2 must equal Nonlinfit_w_BestFit_0, not best + 1 sigma)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -nonlinfit 'a+b*exp(-(t-c)^2/2/w^2)' 'a=9.9:0.1,b=0.25:0.1,c=4.9:0.1,w=0.6:0.1' amoeba \
+    -expr scalar q2=w outputcolumn > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+wbest=$(awk -F'=' '/Nonlinfit_w_BestFit_0/{print $2+0; exit}' $testout)
+q2=$(awk -F'=' '/q2/{print $2+0; exit}' $testout)
+stateok=$(awk -v a="$wbest" -v b="$q2" 'BEGIN{ d=a-b; if(d<0)d=-d; print (d < 1e-10)?1:0 }')
+if (( $stateok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-nonlinfit amoeba left variable perturbed: Nonlinfit_w_BestFit_0=${wbest}, post-fit w=${q2}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
 
 rm -f $testc $testout $goodout

@@ -54,7 +54,7 @@ double f_tomin(double x, int minmaxflag, int Nsubharm, int Nharm, double **subha
   p = p_per;
   for(k=0;k<Nsubharm;k++)
     {
-      freqnum = (Nsubharm - k) + 1;
+      freqnum = k + 2;
       st = sin(x * TWOPI / (double) freqnum);
       ct = cos(x * TWOPI / (double) freqnum);
       val += st * subharmA[p][k];
@@ -87,7 +87,7 @@ double dfdx_tomin(double x, int minmaxflag, int Nsubharm, int Nharm, double **su
   p = p_per;
   for(k=0;k<Nsubharm;k++)
     {
-      freqnum = (Nsubharm - k) + 1;
+      freqnum = k + 2;
       st = sin(x * TWOPI / (double) freqnum);
       ct = cos(x * TWOPI / (double) freqnum);
       val += ct * subharmA[p][k] * TWOPI / (double) freqnum;
@@ -208,7 +208,7 @@ void dokillharms(int N, double *t, double *mag, double *sig, int Nper, double *p
   double **Amatrix, **DesignMatrix, *Avector, *Bvector, *w, **v, wmax, thresh;
   FILE *outfile = NULL;
   double am, bm, cm, step, minval, maxval, x, try, dum;
-  int mini, maxi, nstep;
+  int mini, maxi, nstep, ncycle;
   int *isclip = NULL;
   int Nclip = 0;
   ncomp = 1;
@@ -305,7 +305,7 @@ void dokillharms(int N, double *t, double *mag, double *sig, int Nper, double *p
 		freq = TWOPI / periods[p];
 		for(k=0;k<Nsubharm;k++)
 		  {
-		    freqnum = (Nsubharm - k) + 1;
+		    freqnum = k + 2;
 		    st = sin(t[i] * (freq / (double) freqnum));
 		    ct = cos(t[i] * (freq / (double) freqnum));
 		    DesignMatrix[l][u] = st;
@@ -389,7 +389,7 @@ void dokillharms(int N, double *t, double *mag, double *sig, int Nper, double *p
 		freq = TWOPI / periods[p];
 		for(k=0;k<Nsubharm;k++)
 		  {
-		    //freqnum = (Nsubharm - k) + 1;
+		    //freqnum = k + 2;
 		    //st = sin(t[i] * (freq / (double) freqnum));
 		    //ct = cos(t[i] * (freq / (double) freqnum));
 		    //modelterm += st * (double) b[u];
@@ -449,7 +449,7 @@ void dokillharms(int N, double *t, double *mag, double *sig, int Nper, double *p
 		freq = TWOPI / periods[p];
 		for(k=0;k<Nsubharm;k++)
 		  {
-		    freqnum = (Nsubharm - k) + 1;
+		    freqnum = k + 2;
 		    st = sin(t[i] * (freq / (double) freqnum));
 		    ct = cos(t[i] * (freq / (double) freqnum));
 		    magmodel[i] += st * Avector[u];
@@ -520,9 +520,16 @@ void dokillharms(int N, double *t, double *mag, double *sig, int Nper, double *p
   if(omodel)
     fclose(outfile);
 
-  /* Get the amplitudes of the model fourier series */
+  /* Get the amplitudes of the model fourier series. With subharmonics the
+     series only repeats after lcm(2,...,Nsubharm+1) periods */
   nstep = 100*(Nharm + Nsubharm + 1);
   step = 1./(double) nstep;
+  for(k=2, ncycle=1; k<=Nsubharm+1; k++) {
+    for(j=ncycle; j % k != 0; j += ncycle);
+    if(j > 5040) break;   /* limit the run time for many subharmonics */
+    ncycle = j;
+  }
+  nstep *= ncycle;
   for(p=0;p<Nper;p++)
     {
       mini = maxi = 0;

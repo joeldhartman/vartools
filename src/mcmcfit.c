@@ -223,7 +223,7 @@ void MCMC_initialize_chain(_MCMC_Chain *c, double eps, double maxmem, int doprin
     }
     c->links[i].L = (*funk)(c->links[i].p, Nparam, N, t, mag, err, userparam);
     for(j=0; j < c->Nauxil; j++) {
-      c->links[0].auxil[j] = (*(c->auxil_params))[j];
+      c->links[i].auxil[j] = (*(c->auxil_params))[j];
     }
   }
   for(i = 0; i < Nparam; i++) {
@@ -239,7 +239,7 @@ void MCMC_initialize_chain(_MCMC_Chain *c, double eps, double maxmem, int doprin
 
 void MCMC_DifferentialEvolution_GenerateProposal(_MCMC_Chain *c){
   int i, i0, itest;
-  int j, k;
+  int j, k, l;
   
   itest = c->activeindex - c->Nchains_running;
   if(itest < 0) {
@@ -267,8 +267,8 @@ void MCMC_DifferentialEvolution_GenerateProposal(_MCMC_Chain *c){
 
   for(i=0; i < c->Nparam; i++) {
     c->ptrial[i] = c->links[itest].p[i] + c->gamma*(c->links[j].p[i] - c->links[k].p[i]);
-    for(j=0; j <= i; j++) {
-      c->ptrial[i] += c->covar[i][j]*c->rvec[j];
+    for(l=0; l <= i; l++) {
+      c->ptrial[i] += c->covar[i][l]*c->rvec[l];
     }
   }
 }
