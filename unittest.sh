@@ -7663,4 +7663,38 @@ EOF
 fi
 rm -f $synlc
 
+
+# -binlc binsize ... binshift: shifting t0 backward by firstbin*binsize can
+# require one extra bin to hold observations beyond the last unshifted bin edge.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -binlc binsize with binshift preserves final bin" > /dev/stderr
+
+synlc=$(mktemp)
+outlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<100;i++) printf "%.6f %.6f 0.01\n", 0.01*i, 10.0+0.01*i }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <100-pt LC on [0, 0.99]> -binlc average binsize 0.1 binshift 0.5 tcenter -o <outlc>
+(shifted bins start at -0.05 with width 0.1, requiring 11 bins with last tcenter = 1.00)
+EOF
+
+$VARTOOLS -i $synlc -binlc average binsize 0.1 binshift 0.5 tcenter -o $outlc > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc $outlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+nbin=$(awk 'END{print NR}' $outlc)
+lastt=$(awk 'END{print $1+0}' $outlc)
+binok=$(awk -v nb="$nbin" -v lt="$lastt" 'BEGIN{ dt=lt-1.0; if(dt<0)dt=-dt; print (nb == 11 && dt < 1e-6)?1:0 }')
+if (( $binok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-binlc binshift wrong: Nbins=${nbin} (expected 11), last tcenter=${lastt} (expected 1.0)
+EOF
+    rm -f $synlc $outlc
+    exit 1
+fi
+rm -f $synlc $outlc
+
 rm -f $testc $testout $goodout
