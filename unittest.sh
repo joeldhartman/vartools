@@ -2522,8 +2522,8 @@ Injecttransit_Rp_0           =   1.00000
 Injecttransit_Mp_0           =   1.00000
 Injecttransit_phase_0        =   0.39438
 Injecttransit_sin_i_0        =   0.96568
-Injecttransit_h_0            =   0.00000
-Injecttransit_k_0            =   0.00000
+Injecttransit_e_0            =   0.00000
+Injecttransit_omega_0        =   0.00000
 Injecttransit_Mstar_0        =   1.00000
 Injecttransit_Rstar_0        =   1.00000
 Injecttransit_ld_1_0         =   0.34710
@@ -2869,18 +2869,18 @@ BLS_SignaltoPinknoise_1_0    =  12.94447
 BLS_Period_invtransit_0      =     1.14599569
 BLS_deltaChi2_invtransit_0   = -3289.67397
 BLS_MeanMag_0                =  10.16740
-MandelAgolTransit_Period_1   =     2.12328176
-MandelAgolTransit_T0_1       = 53727.29695831
-MandelAgolTransit_r_1        =   0.09789
-MandelAgolTransit_a_1        =   9.35954
-MandelAgolTransit_bimpact_1  =   0.33094
-MandelAgolTransit_inc_1      =  87.97368
+MandelAgolTransit_Period_1   =     2.12331311
+MandelAgolTransit_T0_1       = 53727.29686966
+MandelAgolTransit_r_1        =   0.09776
+MandelAgolTransit_a_1        =   9.45045
+MandelAgolTransit_bimpact_1  =   0.32078
+MandelAgolTransit_inc_1      =  88.05483
 MandelAgolTransit_e_1        =   0.00000
 MandelAgolTransit_omega_1    =   0.00000
 MandelAgolTransit_mconst_1   =  10.16687
 MandelAgolTransit_ldcoeff1_1 =   0.34710
 MandelAgolTransit_ldcoeff2_1 =   0.31800
-MandelAgolTransit_chi2_1     =  27.06054
+MandelAgolTransit_chi2_1     =  27.05985
 
 EOF
 
@@ -2986,12 +2986,12 @@ EOF
 
 cat > $goodout <<EOF
 Name                   = EXAMPLES/4.microlensinject
-Microlens_f0_0         = 7.242316197338e-05
-Microlens_f1_0         = 7.5541525219661e-05
-Microlens_u0_0         = 7.242316197338e-05
+Microlens_f0_0         = 0.85440358096128
+Microlens_f1_0         = 0.89119209781068
+Microlens_u0_0         = 0.30985289760365
 Microlens_t0_0         = 3.9109521538222
 Microlens_tmax_0       = 53740.494617109
-Microlens_chi2perdof_0 = 4.4674961258953
+Microlens_chi2perdof_0 = 4.4674961253082
 
 EOF
 
@@ -3033,10 +3033,10 @@ Nonlinfit_c_BestFit_4    = 53731.405628420733
 Nonlinfit_c_Err_4        = 0.00090197861656010614
 Nonlinfit_d_BestFit_4    = 1.4997722086319381
 Nonlinfit_d_Err_4        = 0.0011353562531547948
-Nonlinfit_a_BestFit_4    = 10.167328282857785
-Nonlinfit_a_Err_4        = 1.7957444863607521e-05
-Nonlinfit_b_BestFit_4    = 0.10065045055297883
-Nonlinfit_b_Err_4        = 4.8262250106865319e-05
+Nonlinfit_a_BestFit_4    = 10.167335964749107
+Nonlinfit_a_Err_4        = 1.7955505962319747e-05
+Nonlinfit_b_BestFit_4    = 0.10068203775508966
+Nonlinfit_b_Err_4        = 4.8277390726995245e-05
 Nonlinfit_BestFit_Chi2_4 = 90077.830712742856
 
 EOF
@@ -3086,14 +3086,14 @@ Nonlinfit_b_BestFit_4    = 0.10068199797234947
 Nonlinfit_c_BestFit_4    = 53731.405627923843
 Nonlinfit_d_BestFit_4    = 1.4997732382607727
 Nonlinfit_BestFit_Chi2_4 = 90077.83071503813
-Nonlinfit_a_MEDIAN_4     = 10.167339206527549
-Nonlinfit_a_STDDEV_4     = 2.1634712351800478e-05
-Nonlinfit_b_MEDIAN_4     = 0.10071313795015273
-Nonlinfit_b_STDDEV_4     = 7.5501039462404719e-05
-Nonlinfit_c_MEDIAN_4     = 53731.40592424116
-Nonlinfit_c_STDDEV_4     = 0.0010974050260291169
-Nonlinfit_d_MEDIAN_4     = 1.4987003116627102
-Nonlinfit_d_STDDEV_4     = 0.001632159684888244
+Nonlinfit_a_MEDIAN_4     = 10.167336429949216
+Nonlinfit_a_STDDEV_4     = 1.9145079725418125e-05
+Nonlinfit_b_MEDIAN_4     = 0.10067740805707071
+Nonlinfit_b_STDDEV_4     = 6.0030373499521621e-05
+Nonlinfit_c_MEDIAN_4     = 53731.405735511427
+Nonlinfit_c_STDDEV_4     = 0.00093304567551516179
+Nonlinfit_d_MEDIAN_4     = 1.4998252820326348
+Nonlinfit_d_STDDEV_4     = 0.0012141964322433081
 
 EOF
 
