@@ -7697,4 +7697,48 @@ EOF
 fi
 rm -f $synlc $outlc
 
+
+# -difffluxtomag: magnitude uncertainties must be computed from the differential
+# flux (fluxstar - mag[i]) before mag[i] is overwritten with the magnitude.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -difffluxtomag magnitude uncertainty propagation" > /dev/stderr
+
+synlc=$(mktemp)
+lclist=$(mktemp)
+outdir=$(mktemp -d)
+cat > $synlc <<EOF
+0.0 -5000.0 50.0
+1.0 0.0 50.0
+2.0 5000.0 50.0
+EOF
+echo "$synlc 15.0" > $lclist
+
+cat > $testc <<EOF
+./vartools -l <list with mag_ref=15.0, df=-5000,0,+5000, sig=50> -difffluxtomag 25.0 0.0 -o <outdir>
+(expected errors: 1.0857*50/15000 = 0.003619, 0.0054285, 1.0857*50/5000 = 0.010857)
+EOF
+
+$VARTOOLS -l $lclist -difffluxtomag 25.0 0.0 -o $outdir nameformat %s.out columnformat t:%.10g,mag:%.10g,err:%.10g > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -rf $synlc $lclist $outdir
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+outf="$outdir/$(basename $synlc).out"
+e1=$(awk 'NR==1{print $3+0}' "$outf")
+e3=$(awk 'NR==3{print $3+0}' "$outf")
+dfok=$(awk -v e1="$e1" -v e3="$e3" 'BEGIN{
+    d1=e1-0.003619; if(d1<0)d1=-d1;
+    d3=e3-0.010857; if(d3<0)d3=-d3;
+    print (d1 < 1e-4 && d3 < 1e-4)?1:0 }')
+if (( $dfok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-difffluxtomag errors wrong: e1=${e1} (exp 0.003619), e3=${e3} (exp 0.010857)
+EOF
+    rm -rf $synlc $lclist $outdir
+    exit 1
+fi
+rm -rf $synlc $lclist $outdir
+
 rm -f $testc $testout $goodout
