@@ -637,7 +637,7 @@ void ParseObservatoryCode(char *code, double *obslat, double *obslong, double *o
     {"ohp", "Observatoire de Haute-Provence, France", 43.9308333, 5.71333, 650},
     {"palomar", "Palomar Observatory, California", 33.35667, 243.13665, 1706.},
     {"piszkes", "Piszkesteto Mountain Station, Hungary", 47.918, 19.895, 940.},
-    {"saao", "South African Astronomical Observatory, South Africa", 20.8107, -31.6205556, 1798.},
+    {"saao", "South African Astronomical Observatory, South Africa", -32.3758, 20.8108, 1798.},
     {"sso", "Siding Springs Observatory, Australia", -31.277039, 149.066085, 1149.},
     {"vlt", "Very Large Telescope, Cerro Paranal, Chile", -24.625, 289.5966, 2635.},
     {"wise", "Wise Observatory, Israel", 30.5958333, 34.7633333, 875}};
