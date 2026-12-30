@@ -8055,4 +8055,61 @@ EOF
 fi
 rm -f $synlc
 
+
+# -BLSFixDurTc fixdepth inverse transit: deltaChi2_invtransit must measure the
+# chi2 improvement of an inverted transit (not the worst fit of a normal one).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -BLSFixDurTc fixdepth inverse-transit deltaChi2" > /dev/stderr
+
+lcnorm=$(mktemp)
+lcboth=$(mktemp)
+awk -v fn="$lcnorm" -v fb="$lcboth" 'BEGIN{ s=5;
+  for(i=0;i<2000;i++){
+    t=2459000.0+60.0*i/2000.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    ph1=(t-2459001.7)/3.21; ph1=ph1-int(ph1); if(ph1>0.5)ph1-=1; if(ph1<-0.5)ph1+=1;
+    ph2=(t-2459001.7)/2.37; ph2=ph2-int(ph2); if(ph2>0.5)ph2-=1; if(ph2<-0.5)ph2+=1;
+    dip1=(ph1>-0.015 && ph1<0.015)?0.01:0.0;
+    dip2=(ph2>-0.020 && ph2<0.020)?0.01:0.0;
+    noise=0.002*(g1+g2-1.0)*1.732;
+    printf "%.6f %.6f 0.002\n", t, 10.0+dip1+noise > fn;
+    printf "%.6f %.6f 0.002\n", t, 10.0+dip1-dip2+noise > fb;
+  }
+}'
+
+cat > $testc <<EOF
+./vartools -i <normal-only vs normal+inverse transit LC> -ascii -oneline
+    -BLSFixDurTc duration fix 0.0963 Tc fix 2459001.7 fixdepth fix 0.01 qgress fix 0. 1 5 2000 0 1 0 0 0
+(normal-only LC gives deltaChi2_invtransit == 0; normal+inverse LC recovers Period_invtransit ~ 2.37 d)
+EOF
+
+$VARTOOLS -i $lcnorm -ascii -oneline -BLSFixDurTc duration fix 0.0963 Tc fix 2459001.7 fixdepth fix 0.01 qgress fix 0. 1 5 2000 0 1 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $lcnorm $lcboth
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+d_norm=$(awk -F'=' '/BLSFixDurTc_deltaChi2_invtransit_0/{print $2+0; exit}' $testout)
+
+$VARTOOLS -i $lcboth -ascii -oneline -BLSFixDurTc duration fix 0.0963 Tc fix 2459001.7 fixdepth fix 0.01 qgress fix 0. 1 5 2000 0 1 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $lcnorm $lcboth
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+p_inv=$(awk -F'=' '/BLSFixDurTc_Period_invtransit_0/{print $2+0; exit}' $testout)
+d_inv=$(awk -F'=' '/BLSFixDurTc_deltaChi2_invtransit_0/{print $2+0; exit}' $testout)
+
+invok=$(awk -v dn="$d_norm" -v pi="$p_inv" -v di="$d_inv" 'BEGIN{ dp=pi-2.37; if(dp<0)dp=-dp; print (dn <= 0.0 && dn > -1.0 && dp < 0.02 && di < -500.0)?1:0 }')
+if (( $invok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-BLSFixDurTc fixdepth inverse transit wrong: normal_dchi2=${d_norm}, both_pinv=${p_inv} both_dchi2=${d_inv}
+EOF
+    rm -f $lcnorm $lcboth
+    exit 1
+fi
+rm -f $lcnorm $lcboth
+
 rm -f $testc $testout $goodout
