@@ -7741,4 +7741,45 @@ EOF
 fi
 rm -rf $synlc $lclist $outdir
 
+
+# -chi2bin and -rmsbin: binned point uncertainty must match the inverse-variance
+# weighted mean (1/sqrt(sum 1/sig^2)), so heteroscedastic white noise gives
+# reduced chi2bin near 1 rather than ~0.04.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -chi2bin uncertainty for heteroscedastic white noise" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ s=19;
+  for(i=0;i<2000;i++){
+    sig=(i%2==0)?0.002:0.02;
+    g=0.0;
+    for(k=0;k<6;k++){ s=(16807*s)%2147483647; g+=s/2147483647.0; }
+    g=(g-3.0)*1.414213562;
+    printf "%.6f %.6f %.6f\n", i*0.01, 10.0+sig*g, sig;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <2000-pt heteroscedastic white-noise LC, sig=0.002/0.02> -ascii -oneline -chi2bin 1 100
+(Chi2Bin_100.0_0 must be near 1.0, in [0.5, 1.6], not ~0.04)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -chi2bin 1 100 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+c2b=$(awk -F'=' '/Chi2Bin_100.0_0/{print $2+0; exit}' $testout)
+c2ok=$(awk -v c="$c2b" 'BEGIN{ print (c > 0.5 && c < 1.6)?1:0 }')
+if (( $c2ok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-chi2bin heteroscedastic white noise gave Chi2Bin_100.0_0 = ${c2b} (expected ~1.0)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
