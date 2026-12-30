@@ -8086,4 +8086,39 @@ EOF
 fi
 rm -f $synlc
 
+
+# -nonlinfit covariance ln det(C): p[] holds the diagonal of the Cholesky
+# factor L, so ln det(C) = 2 * sum(log(p[i])). For a flat LC with C = diag(0.01)
+# (60 points, s=0.1, am=0), chi2 + ln det(C) = 60 * ln(0.01) = -276.3102.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -nonlinfit covariance ln det(C) factor of 2" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<60;i++) printf "%.6f 10.0 0.1\n", 10.0*i/60.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <60-pt flat LC, sig=0.1> -ascii -oneline
+    -nonlinfit 'a' 'a=10.0:0.0001' covariance exp am=1e-12 rh=1.0 amoeba maxsteps 100
+(Nonlinfit_BestFit_Chi2_0 must be 60*ln(0.01) = -276.3102, not half = -138.1551)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -nonlinfit 'a' 'a=10.0:0.0001' covariance exp am=1e-12 rh=1.0 amoeba maxsteps 100 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+c2=$(awk -F'=' '/Nonlinfit_BestFit_Chi2_0/{print $2+0; exit}' $testout)
+c2ok=$(awk -v c="$c2" 'BEGIN{ expv=60.0*log(0.01); d=c-expv; if(d<0)d=-d; print (d < 0.01)?1:0 }')
+if (( $c2ok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-nonlinfit covariance chi2+lndet = ${c2} (expected -276.3102)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout

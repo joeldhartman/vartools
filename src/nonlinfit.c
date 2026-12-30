@@ -220,6 +220,8 @@ double Nonlinfit_Use_DataCovarMat(int NJD, double *t, double *obs, double *mod, 
     *lndet = (*lndet) + log(p[i]);
     retval += x[i]*b[i];
   }
+  /* p holds the diagonal of the Cholesky factor, so det(Cov) = prod(p)^2 */
+  *lndet = 2.0*(*lndet);
 
   if(Output_Pred) {
     /* Compute the predicted mean and standard deviation of the Gaussian
