@@ -379,7 +379,7 @@ void fitsoftened_transit(int N, double *t, double *mag, double *sig, double *P, 
 	  freq = TWOPI / perharm;
 	  for(k=0;k<nsubharm;k++)
 	    {
-	      freqnum = (nsubharm - k) + 1;
+	      freqnum = k + 2;
 	      st = sin(t[i] * (freq / (double) freqnum));
 	      ct = cos(t[i] * (freq / (double) freqnum));
 	      Design_Matrix[i][j] = st;

@@ -54,7 +54,7 @@ double f_tomin(double x, int minmaxflag, int Nsubharm, int Nharm, double **subha
   p = p_per;
   for(k=0;k<Nsubharm;k++)
     {
-      freqnum = (Nsubharm - k) + 1;
+      freqnum = k + 2;
       st = sin(x * TWOPI / (double) freqnum);
       ct = cos(x * TWOPI / (double) freqnum);
       val += st * subharmA[p][k];
@@ -87,7 +87,7 @@ double dfdx_tomin(double x, int minmaxflag, int Nsubharm, int Nharm, double **su
   p = p_per;
   for(k=0;k<Nsubharm;k++)
     {
-      freqnum = (Nsubharm - k) + 1;
+      freqnum = k + 2;
       st = sin(x * TWOPI / (double) freqnum);
       ct = cos(x * TWOPI / (double) freqnum);
       val += ct * subharmA[p][k] * TWOPI / (double) freqnum;
@@ -305,7 +305,7 @@ void dokillharms(int N, double *t, double *mag, double *sig, int Nper, double *p
 		freq = TWOPI / periods[p];
 		for(k=0;k<Nsubharm;k++)
 		  {
-		    freqnum = (Nsubharm - k) + 1;
+		    freqnum = k + 2;
 		    st = sin(t[i] * (freq / (double) freqnum));
 		    ct = cos(t[i] * (freq / (double) freqnum));
 		    DesignMatrix[l][u] = st;
@@ -389,7 +389,7 @@ void dokillharms(int N, double *t, double *mag, double *sig, int Nper, double *p
 		freq = TWOPI / periods[p];
 		for(k=0;k<Nsubharm;k++)
 		  {
-		    //freqnum = (Nsubharm - k) + 1;
+		    //freqnum = k + 2;
 		    //st = sin(t[i] * (freq / (double) freqnum));
 		    //ct = cos(t[i] * (freq / (double) freqnum));
 		    //modelterm += st * (double) b[u];
@@ -449,7 +449,7 @@ void dokillharms(int N, double *t, double *mag, double *sig, int Nper, double *p
 		freq = TWOPI / periods[p];
 		for(k=0;k<Nsubharm;k++)
 		  {
-		    freqnum = (Nsubharm - k) + 1;
+		    freqnum = k + 2;
 		    st = sin(t[i] * (freq / (double) freqnum));
 		    ct = cos(t[i] * (freq / (double) freqnum));
 		    magmodel[i] += st * Avector[u];

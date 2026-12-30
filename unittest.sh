@@ -7567,4 +7567,45 @@ fi
 rm -rf $synlc $pgdir
 
 
+
+# -harmonicfilter subharmonic order: for Nsubharm >= 2, subharmonic k must
+# correspond to period (k+2)*P (Subharm_2 = 2P, Subharm_3 = 3P), not reversed.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -harmonicfilter subharmonic coefficient labeling" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  P=1.37; twopi=6.283185307179586;
+  for(i=0;i<400;i++){
+    t=100.0+30.0*i/400.0; w=twopi*t/P;
+    m=12.0+0.1*sin(w)+0.04*sin(w/2.0)+0.01*cos(w/3.0);
+    printf "%.6f %.6f 0.001\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <400-pt LC with 0.04*sin(w/2) + 0.01*cos(w/3)> -ascii -oneline
+    -harmonicfilter fix 1 1.37 0 2 0 fitonly outampphase
+(Subharm_2 amplitude must be ~0.04 and Subharm_3 amplitude ~0.01, not swapped)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -harmonicfilter fix 1 1.37 0 2 0 fitonly outampphase > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+a2=$(awk -F'=' '/HarmonicFilter_Per1_Subharm_Amp_2_0/{print $2+0; exit}' $testout)
+a3=$(awk -F'=' '/HarmonicFilter_Per1_Subharm_Amp_3_0/{print $2+0; exit}' $testout)
+shok=$(awk -v a2="$a2" -v a3="$a3" 'BEGIN{ print (a2 > 0.035 && a2 < 0.045 && a3 > 0.005 && a3 < 0.015)?1:0 }')
+if (( $shok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-harmonicfilter subharmonic amplitudes swapped: Subharm_2=${a2} (expected ~0.04), Subharm_3=${a3} (expected ~0.01)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
