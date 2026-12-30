@@ -186,7 +186,8 @@ double Nonlinfit_Use_DataCovarMat(int NJD, double *t, double *obs, double *mod, 
 	    break;
 	  }
 	  bessik(x2,Cov_nu,&ri,&rk,&rip,&rkp);
-	  Cov_calc[i][j] = Cov_amp*constterm*(pow(x2,Cov_nu))*rk;
+	  /* constterm includes the factor Cov_amp */
+	  Cov_calc[i][j] = constterm*(pow(x2,Cov_nu))*rk;
 	}
       }
     }

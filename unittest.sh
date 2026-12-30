@@ -8121,4 +8121,56 @@ EOF
 fi
 rm -f $synlc
 
+
+# -nonlinfit covariance matern: constterm already contains Cov_amp; for nu=0.5
+# the Matern kernel must match the exponential kernel identically.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -nonlinfit covariance matern nu=0.5 matches exp kernel" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  s=3;
+  for(i=0;i<60;i++){
+    t=10.0*i/60.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    m=10.0+0.3*(g1+g2-1.0)*1.732;
+    printf "%.6f %.6f 0.1\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+Compare -nonlinfit covariance exp am=0.25 rh=1.3 vs matern am=0.25 rh=1.3 nu=0.5
+(Nonlinfit_BestFit_Chi2_0 must agree to < 1e-4)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -nonlinfit 'a' 'a=10.0:1e-7' covariance exp am=0.25 rh=1.3 amoeba maxsteps 100 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+cexp=$(awk -F'=' '/Nonlinfit_BestFit_Chi2_0/{print $2+0; exit}' $testout)
+
+$VARTOOLS -i $synlc -ascii -oneline \
+    -nonlinfit 'a' 'a=10.0:1e-7' covariance matern am=0.25 rh=1.3 nu=0.5 amoeba maxsteps 100 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+cmat=$(awk -F'=' '/Nonlinfit_BestFit_Chi2_0/{print $2+0; exit}' $testout)
+
+matok=$(awk -v a="$cexp" -v b="$cmat" 'BEGIN{ d=a-b; if(d<0)d=-d; print (d < 1e-4)?1:0 }')
+if (( $matok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-nonlinfit matern(nu=0.5) != exp: exp=${cexp}, matern=${cmat}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
