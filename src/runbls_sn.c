@@ -4538,7 +4538,7 @@ void RunBLSCommand(ProgramData *p, _Bls *Bls, int lcnum, int lc_name_num, int th
 	Bls->df_val[lcnum] = EvaluateExpression(lc_name_num, lcnum, 0, Bls->df_expr);
       } 
       else if(Bls->df_source == VARTOOLS_SOURCE_EXISTINGVARIABLE) {
-	Bls->df_val[lcnum] = ceil(EvaluateVariable_Double(lc_name_num, lcnum, 0, Bls->df_var));
+	Bls->df_val[lcnum] = EvaluateVariable_Double(lc_name_num, lcnum, 0, Bls->df_var);
       }
       else {
 	Bls->df_val[lcnum] = Bls->df;
@@ -4550,7 +4550,7 @@ void RunBLSCommand(ProgramData *p, _Bls *Bls, int lcnum, int lc_name_num, int th
 	Bls->subsample_val[lcnum] = EvaluateExpression(lc_name_num, lcnum, 0, Bls->subsample_expr);
       } 
       else if(Bls->subsample_source == VARTOOLS_SOURCE_EXISTINGVARIABLE) {
-	Bls->subsample_val[lcnum] = ceil(EvaluateVariable_Double(lc_name_num, lcnum, 0, Bls->subsample_var));
+	Bls->subsample_val[lcnum] = EvaluateVariable_Double(lc_name_num, lcnum, 0, Bls->subsample_var);
       }
       else {
 	Bls->subsample_val[lcnum] = Bls->subsample;

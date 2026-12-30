@@ -7876,4 +7876,49 @@ EOF
 fi
 rm -f $synlc
 
+
+# -BLS "df var" and "optimal var": variable values must not be rounded up with
+# ceil(), and must produce the same periodogram grid as literal values.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -BLS df var and optimal var without integer rounding" > /dev/stderr
+
+synlc=$(mktemp)
+pgdir=$(mktemp -d)
+awk 'BEGIN{
+  for(i=0;i<400;i++){
+    t=2459000.0+60.0*i/400.0;
+    ph=(t-2459001.7)/3.21; ph=ph-int(ph); if(ph>0.5)ph-=1;
+    m=10.0+((ph>-0.015 && ph<0.015)?0.01:0.0);
+    printf "%.6f %.6f 0.002\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+Compare -BLS df 0.005 vs df var myd and optimal 0.2 vs optimal var ss
+(row counts must match the literal-value grids)
+EOF
+
+rm -f $pgdir/*
+$VARTOOLS -i $synlc -ascii -oneline -BLS q 0.01 0.1 1 10 df 0.005 200 0 1 1 $pgdir 0 0 > $testout 2>/dev/null
+n_lit=$(awk 'NR>1{n++} END{print n+0}' "$pgdir/$(basename $synlc).bls")
+rm -f $pgdir/*
+$VARTOOLS -i $synlc -ascii -oneline -expr scalar 'myd=0.005' -BLS q 0.01 0.1 1 10 df var myd 200 0 1 1 $pgdir 0 0 > $testout 2>/dev/null
+n_var=$(awk 'NR>1{n++} END{print n+0}' "$pgdir/$(basename $synlc).bls" 2>/dev/null || echo 0)
+rm -f $pgdir/*
+$VARTOOLS -i $synlc -ascii -oneline -BLS density 1.4 0.5 2 1 10 optimal 0.2 200 0 1 1 $pgdir 0 0 > $testout 2>/dev/null
+o_lit=$(awk 'NR>1{n++} END{print n+0}' "$pgdir/$(basename $synlc).bls")
+rm -f $pgdir/*
+$VARTOOLS -i $synlc -ascii -oneline -expr scalar 'ss=0.2' -BLS density 1.4 0.5 2 1 10 optimal var ss 200 0 1 1 $pgdir 0 0 > $testout 2>/dev/null
+o_var=$(awk 'NR>1{n++} END{print n+0}' "$pgdir/$(basename $synlc).bls" 2>/dev/null || echo 0)
+
+if (( $n_lit <= 100 || $n_lit != $n_var || $o_lit <= 100 || $o_lit != $o_var )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-BLS var grid mismatch: df literal=${n_lit} vs var=${n_var}; optimal literal=${o_lit} vs var=${o_var}
+EOF
+    rm -rf $synlc $pgdir
+    exit 1
+fi
+rm -rf $synlc $pgdir
+
 rm -f $testc $testout $goodout
