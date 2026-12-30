@@ -7705,4 +7705,36 @@ EOF
 fi
 rm -rf $synlc $pgdir
 
+
+# -LS whiten on a constant light curve must return -1 sentinels cleanly without
+# out-of-bounds free(wk2_whiten[i]).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -LS whiten on constant light curve (no crash)" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<200;i++) printf "%.6f 10.0 0.01\n", 30.0*i/200.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <200-pt constant LC> -ascii -oneline -LS 0.5 5.0 0.1 2 0 whiten
+(must exit 0 and report LS_Period_1_0 = -1)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -LS 0.5 5.0 0.1 2 0 whiten > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+p1=$(awk -F'=' '/LS_Period_1_0/{print $2+0; exit}' $testout)
+p1ok=$(awk -v p="$p1" 'BEGIN{print (p == -1.0)?1:0}')
+if (( $p1ok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-LS whiten on constant LC reported LS_Period_1_0 = ${p1} (expected -1)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout

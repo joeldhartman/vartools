@@ -1001,9 +1001,9 @@ void Lombscargle (int N_in, double *t_in, double *mag_in, double *sig_in, double
 	      peaks[j] = -1.;
 	      probs[j] = -1.;
 	      SNR[j] = -1.;
-	      free(wk2_whiten[i]);
 	    }
-	  free(wk2_whiten[i]);
+	  for(j=0;j<=Npeaks;j++)
+	    free(wk2_whiten[j]);
 	  free(wk1);
 	  free(wk2_whiten);
 	  free(t_cpy);
