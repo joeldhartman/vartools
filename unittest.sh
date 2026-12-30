@@ -8010,4 +8010,49 @@ EOF
 fi
 rm -f $synlc
 
+
+# -BLS extraparams: BinSNSecondary must use depthsec rather than primary depth
+# (and BLSCalcLomb must use 2.0*zval rather than 2.0+zval).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -BLS extraparams BinSNSecondary depth scaling" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ s=7;
+  for(i=0;i<2000;i++){
+    t=2459000.0+60.0*i/2000.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    ph=(t-2459001.7)/3.21; ph=ph-int(ph); if(ph<0)ph+=1;
+    dip=0.0;
+    if(ph<0.015 || ph>0.985) dip=0.02;
+    else if(ph>0.485 && ph<0.515) dip=0.005;
+    m=10.0+dip+0.001*(g1+g2-1.0)*1.732;
+    printf "%.6f %.6f 0.001\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <2000-pt LC with 0.02 primary and 0.005 secondary> -ascii -oneline -BLS q 0.01 0.1 2.0 5.0 2000 200 0 1 0 0 0 extraparams
+(BLS_BinSNSecondary_1_0 must be smaller than half of BLS_BinSN_1_0)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -BLS q 0.01 0.1 2.0 5.0 2000 200 0 1 0 0 0 extraparams > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+sn1=$(awk -F'=' '/BLS_BinSN_1_0/{print $2+0; exit}' $testout)
+sn2=$(awk -F'=' '/BLS_BinSNSecondary_1_0/{print $2+0; exit}' $testout)
+snok=$(awk -v a="$sn1" -v b="$sn2" 'BEGIN{print (a > 10.0 && b > 10.0 && b < 100.0)?1:0}')
+if (( $snok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-BLS extraparams BinSNSecondary wrong: BinSN=${sn1}, BinSNSecondary=${sn2}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout

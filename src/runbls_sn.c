@@ -631,7 +631,7 @@ double BLSCalcLomb(double *t, double *m, double *sig, double *freq, int len, int
     expy = -(ngood - 3)*log10((1.0 + (2.0*zval)/(ngood - 3)))/2.0;
     outprob = effm + expy;
     if(outprob > -2.0) {
-      expy = pow(((1.0 + (2.0+zval)/(ngood - 3))),(-(ngood-3)/2.0));
+      expy = pow(((1.0 + (2.0*zval)/(ngood - 3))),(-(ngood-3)/2.0));
       outprob = 1.0 - pow(1.0-expy,fn);
       outprob = log10(outprob);
     }
@@ -1444,7 +1444,7 @@ void GetExtraBLSParameters2(int n, double *t, double *mag, double *sig, double P
     }
 
   if(binval1 > 0 && binval1 != binval2*binval2) {
-    Bls->binsignaltonoise_sec[lcnum][peaknum] = depth/sqrt(binval1/j - (binval2*binval2/j/j));
+    Bls->binsignaltonoise_sec[lcnum][peaknum] = depthsec/sqrt(binval1/j - (binval2*binval2/j/j));
   } else {
     Bls->binsignaltonoise_sec[lcnum][peaknum] = -1.0;
   }
