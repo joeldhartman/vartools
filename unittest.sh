@@ -7836,4 +7836,44 @@ EOF
 fi
 rm -f $synlc
 
+
+# -BLS trial-box buffer overflow: when nb*(kma-kmi+1) exceeds the initial
+# SRVALSSIZE (400000), srvals/srvals_minus must grow dynamically instead of
+# overflowing the heap.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -BLS with >400000 trial boxes (dynamic srvals buffer)" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  for(i=0;i<500;i++){
+    t=2459000.0+60.0*i/500.0;
+    ph=(t-2459001.7)/3.21; ph=ph-int(ph); if(ph>0.5)ph-=1;
+    m=10.0+((ph>-0.015 && ph<0.015)?0.01:0.0);
+    printf "%.6f %.6f 0.002\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <500-pt transit LC> -ascii -oneline -BLS q 0.005 0.3 3.0 3.5 200 2000 0 1 0 0 0
+(2000 phase bins * ~590 durations exceeds SRVALSSIZE=400000; must not segfault)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -BLS q 0.005 0.3 3.0 3.5 200 2000 0 1 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+p1=$(awk -F'=' '/BLS_Period_1_0/{print $2+0; exit}' $testout)
+p1ok=$(awk -v p="$p1" 'BEGIN{print (p >= 3.0 && p <= 3.5)?1:0}')
+if (( $p1ok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-BLS large trial-box run returned BLS_Period_1_0 = ${p1} (expected in [3.0, 3.5])
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout

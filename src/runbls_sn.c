@@ -1675,9 +1675,11 @@ int eebls(int n_in, double *t_in, double *x_in, double *e_in, double *u, double 
 #ifdef PARALLEL
   int firsttime = 0;
   double *srvals = NULL, *srvals_minus = NULL;
+  int size_srvals = 0;
 #else
   static int firsttime = 0;
   static double *srvals, *srvals_minus;
+  static int size_srvals = 0;
 #endif
   int minbin = 5;
   int nbmax, nbtot;
@@ -1820,6 +1822,7 @@ int eebls(int n_in, double *t_in, double *x_in, double *e_in, double *u, double 
       if((srvals = (double *) malloc(SRVALSSIZE * sizeof(double))) == NULL ||
 	 (srvals_minus = (double *) malloc(SRVALSSIZE * sizeof(double))) == NULL)
 	vt_error(ERR_MEMALLOC);
+      size_srvals = SRVALSSIZE;
       firsttime = 1;
     }
 
@@ -2053,6 +2056,14 @@ the periodogram, and then search it for peaks    *
       powerminus = 0.;
       nsrvals = 0;
       nsrvals_minus = 0;
+      /* Up to nb*(kma-kmi+1) trial boxes are stored for this period */
+      if(!nobinnedrms && nb*(kma-kmi+1) > size_srvals)
+	{
+	  size_srvals = nb*(kma-kmi+1);
+	  if((srvals = (double *) realloc(srvals, size_srvals * sizeof(double))) == NULL ||
+	     (srvals_minus = (double *) realloc(srvals_minus, size_srvals * sizeof(double))) == NULL)
+	    vt_error(ERR_MEMALLOC);
+	}
       for(i=0;i<nb;i++)
 	{
 	  s = 0.;
@@ -3004,10 +3015,12 @@ int eebls_rad(int n_in, double *t_in, double *x_in, double *e_in, double *u, dou
   int firsttime =0;
   double *srvals = NULL;
   double *srvals_minus = NULL;
+  int size_srvals = 0;
 #else
   static int firsttime=0;
   static double *srvals;
   static double *srvals_minus;
+  static int size_srvals = 0;
 #endif
   int minbin = 5;
   int nbmax, nbtot;
@@ -3149,6 +3162,7 @@ int eebls_rad(int n_in, double *t_in, double *x_in, double *e_in, double *u, dou
       if((srvals = (double *) malloc(SRVALSSIZE * sizeof(double))) == NULL ||
 	 (srvals_minus = (double *) malloc(SRVALSSIZE * sizeof(double))) == NULL)
 	vt_error(ERR_MEMALLOC);
+      size_srvals = SRVALSSIZE;
       firsttime = 1;
     }
 
@@ -3383,6 +3397,14 @@ the periodogram, and then search it for peaks    *
       powerminus = 0.;
       nsrvals = 0;
       nsrvals_minus = 0;
+      /* Up to nb*(kma-kmi+1) trial boxes are stored for this period */
+      if(!nobinnedrms && nb*(kma-kmi+1) > size_srvals)
+	{
+	  size_srvals = nb*(kma-kmi+1);
+	  if((srvals = (double *) realloc(srvals, size_srvals * sizeof(double))) == NULL ||
+	     (srvals_minus = (double *) realloc(srvals_minus, size_srvals * sizeof(double))) == NULL)
+	    vt_error(ERR_MEMALLOC);
+	}
       for(i=0;i<nb;i++)
 	{
 	  s = 0.;
