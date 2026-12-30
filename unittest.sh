@@ -7968,4 +7968,46 @@ EOF
 fi
 rm -rf $synlc $pgdir
 
+
+# -BLS extraparams OOT DFT: subtract out-of-transit mean magnitude and scan
+# BLS_DFT_F0..BLS_DFT_F1 so OOTDFTA and GDSP are physically meaningful.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -BLS extraparams out-of-transit DFT mean removal and range" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ s=5;
+  for(i=0;i<1000;i++){
+    t=2459000.0+60.0*i/1000.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    ph=(t-2459001.7)/3.21; ph=ph-int(ph); if(ph>0.5)ph-=1;
+    m=10.0+((ph>-0.015 && ph<0.015)?0.01:0.0)+0.002*(g1+g2-1.0)*1.732;
+    printf "%.6f %.6f 0.002\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <1000-pt transit LC at mag=10> -ascii -oneline -BLS q 0.01 0.1 2.0 5.0 2000 200 0 1 0 0 0 extraparams
+(BLS_OOTDFTA_1_0 must be < 0.01 mag and BLS_GDSP_1_0 > 1.0, not ~19 mag and ~5e-4)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -BLS q 0.01 0.1 2.0 5.0 2000 200 0 1 0 0 0 extraparams > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+dfta=$(awk -F'=' '/BLS_OOTDFTA_1_0/{print $2+0; exit}' $testout)
+gdsp=$(awk -F'=' '/BLS_GDSP_1_0/{print $2+0; exit}' $testout)
+dftok=$(awk -v a="$dfta" -v g="$gdsp" 'BEGIN{print (a > 0.0 && a < 0.01 && g > 1.0)?1:0}')
+if (( $dftok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-BLS extraparams OOT DFT wrong: OOTDFTA=${dfta}, GDSP=${gdsp}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout

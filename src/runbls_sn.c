@@ -1252,7 +1252,20 @@ void GetExtraBLSParameters2(int n, double *t, double *mag, double *sig, double P
 
   lombsig = BLSCalcLomb(ottime, otmagn, otsig, otfreqs, N_ot, BLS_N_OTFREQS);
 
-  BLSCalcFDFT(BLS_DFT_F0, BLS_DFT_F0, n, otphase, otmagn, otweight, N_ot, 
+  /* Remove the mean out-of-transit magnitude, otherwise it leaks into the
+     low-frequency DFT amplitudes */
+  tmp = 0.; tmp2 = 0.;
+  for(i=0; i < N_ot; i++) {
+    tmp += otweight[i]*otmagn[i];
+    tmp2 += otweight[i];
+  }
+  if(tmp2 > 0.) {
+    for(i=0; i < N_ot; i++) {
+      otmagn[i] -= tmp/tmp2;
+    }
+  }
+
+  BLSCalcFDFT(BLS_DFT_F0, BLS_DFT_F1, n, otphase, otmagn, otweight, N_ot, 
 	      &otfreqsdft, 
 	      &dftampl, NULL, NULL);
   
