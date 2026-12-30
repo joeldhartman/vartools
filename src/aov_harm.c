@@ -1079,6 +1079,7 @@ void findPeaks_aovharm(double *t_in, double *mag_in, double *sig_in, int N_in, d
   if(subsample > 1.)
     m_eff = (int) ((double) m_eff / subsample);
 
+  if(m_eff < 1) m_eff = 1;
   negln_m_eff = -log((double) m_eff);
 
   if(!sizeperiodvec && !whiten)

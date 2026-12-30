@@ -788,6 +788,7 @@ void findPeaks_aov(double *t_, double *mag_, double *sig_, int N, double *perpea
   if(subsample > 1.)
     m_eff = (int) ((double) m_eff / subsample);
 
+  if(m_eff < 1) m_eff = 1;
   negln_m_eff = -log((double) m_eff);
 
   if(!size_periodogram && !whiten)

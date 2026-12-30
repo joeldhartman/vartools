@@ -7788,4 +7788,52 @@ EOF
 fi
 rm -f $lcpos $lcneg
 
+
+# -aov and -aov_harm narrow period range: when (1/minp - 1/maxp)*T < 1, m_eff
+# truncated to 0 and -log(m_eff) made -ln(FAP) infinite.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -aov and -aov_harm finite -ln(FAP) on narrow period range" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  for(i=0;i<200;i++){
+    t=30.0*i/200.0;
+    m=10.0+0.05*sin(6.283185307179586*t/1.3);
+    printf "%.6f %.6f 0.01\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <200-pt 30 d LC> -ascii -oneline -aov 1.29 1.31 0.1 0.01 1 0
+./vartools -i <200-pt 30 d LC> -ascii -oneline -aov_harm 1 1.29 1.31 0.1 0.01 1 0
+(AOV_NEG_LN_FAP_1_0 and AOV_HARM_NEG_LOG_FAP_1_0 must be finite)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -aov 1.29 1.31 0.1 0.01 1 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+f1=$(awk -F'=' '/AOV_NEG_LN_FAP_1_0/{gsub(/ /,"",$2); print $2; exit}' $testout)
+
+$VARTOOLS -i $synlc -ascii -oneline -aov_harm 1 1.29 1.31 0.1 0.01 1 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+f2=$(awk -F'=' '/AOV_HARM_NEG_LOG_FAP_1_0/{gsub(/ /,"",$2); print $2; exit}' $testout)
+
+fapok=$(awk -v a="$f1" -v b="$f2" 'BEGIN{ print (a!="inf" && a!="-inf" && a!="nan" && b!="inf" && b!="-inf" && b!="nan" && a+0>0 && b+0>0)?1:0 }')
+if (( $fapok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+Narrow-range -ln(FAP) was non-finite: -aov=${f1}, -aov_harm=${f2}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
