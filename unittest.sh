@@ -8036,4 +8036,54 @@ EOF
 fi
 rm -f $synlc
 
+
+# -nonlinfit mcmc differential-evolution proposal: inner jitter loop must not
+# overwrite partner chain index j, otherwise posterior widths are inflated up to
+# ~35% (tested against a Gaussian model with known Fisher covariance).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -nonlinfit mcmc differential-evolution posterior width" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  s=11;
+  for(i=0;i<300;i++){
+    t=10.0*i/300.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    m=10.0+0.3*exp(-(t-5.0)^2/(2.0*0.5*0.5))+0.01*(g1+g2-1.0)*1.732;
+    printf "%.6f %.6f 0.01\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <300-pt Gaussian LC> -ascii -oneline -randseed 1
+    -nonlinfit 'a+b*exp(-(t-c)^2/2/w^2)' 'a=9.9:0.01,b=0.25:0.01,c=4.9:0.01,w=0.6:0.01' mcmc Naccept 20000
+(posterior stddevs must match Fisher uncertainties within ~15%, not +30%)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -randseed 1 \
+    -nonlinfit 'a+b*exp(-(t-c)^2/2/w^2)' 'a=9.9:0.01,b=0.25:0.01,c=4.9:0.01,w=0.6:0.01' \
+    mcmc Naccept 20000 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+# Exact Fisher uncertainty for a=10, b=0.3, c=5.0, w=0.5 on 300 uniform pts in [0,10], sig=0.01:
+# sigma_b ~ 0.00242, sigma_c ~ 0.00457, sigma_w ~ 0.00484
+sb=$(awk -F'=' '/Nonlinfit_b_STDDEV_0/{print $2+0; exit}' $testout)
+sc=$(awk -F'=' '/Nonlinfit_c_STDDEV_0/{print $2+0; exit}' $testout)
+sw=$(awk -F'=' '/Nonlinfit_w_STDDEV_0/{print $2+0; exit}' $testout)
+mcok=$(awk -v sb="$sb" -v sc="$sc" -v sw="$sw" 'BEGIN{
+    print (sb > 0.0020 && sb < 0.0028 && sc > 0.0039 && sc < 0.0052 && sw > 0.0041 && sw < 0.0055)?1:0 }')
+if (( $mcok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-nonlinfit mcmc stddevs out of expected range: sb=${sb} (~0.0024), sc=${sc} (~0.0046), sw=${sw} (~0.0048)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
