@@ -557,7 +557,7 @@ void Lombscargle (int N_in, double *t_in, double *mag_in, double *sig_in, double
 	  bootstrapdist[i] = -1.;
 	  for(k=0;k<nout;k++)
 	    {
-	      if(wk1[k] >= minfreq)
+	      if(wk1[k] >= trueminfreq)
 		{
 		  if(wk2[k] > bootstrapdist[i]) bootstrapdist[i] = wk2[k];
 		}
@@ -595,7 +595,7 @@ void Lombscargle (int N_in, double *t_in, double *mag_in, double *sig_in, double
 	pbest = -1.;
 	for(i=0;i<nout;i++)
 	  {
-	    if(wk1[i] >= minfreq)
+	    if(wk1[i] >= trueminfreq)
 	      {
 		if(wk2[i] > pbest) pbest = wk2[i];
 	      }
@@ -945,7 +945,7 @@ void Lombscargle (int N_in, double *t_in, double *mag_in, double *sig_in, double
 	  bootstrapdist[i] = -1.;
 	  for(k=0;k<nout;k++)
 	    {
-	      if(wk1[k] >= minfreq)
+	      if(wk1[k] >= trueminfreq)
 		{
 		  if(wk2_whiten[0][k] > bootstrapdist[i]) bootstrapdist[i] = wk2_whiten[0][k];
 		}
@@ -994,7 +994,7 @@ void Lombscargle (int N_in, double *t_in, double *mag_in, double *sig_in, double
 	pbest_whiten[0] = -1.;
 	for(i=0;i<nout;i++)
 	  {
-	    if(wk1[i] >= minfreq)
+	    if(wk1[i] >= trueminfreq)
 	      {
 		if(wk2_whiten[0][i] > pbest_whiten[0]) pbest_whiten[0] = wk2_whiten[0][i];
 	      }
@@ -1069,7 +1069,7 @@ void Lombscargle (int N_in, double *t_in, double *mag_in, double *sig_in, double
 	    pbest_whiten[peakiter+1] = -1.;
 	    for(i=0;i<nout;i++)
 	      {
-		if(wk1[i] >= minfreq)
+		if(wk1[i] >= trueminfreq)
 		  {
 		    if(wk2_whiten[peakiter+1][i] > pbest_whiten[peakiter+1]) pbest_whiten[peakiter+1] = wk2_whiten[peakiter+1][i];
 		  }

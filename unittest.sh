@@ -7567,4 +7567,44 @@ fi
 rm -rf $synlc $pgdir
 
 
+
+# -LS GLS FAP normalization: pbest must be computed over frequencies >= 1/maxp
+# (trueminfreq), not down to subsample/T, so an out-of-range long-term trend
+# does not inflate the significance of in-range noise peaks.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -LS GLS FAP normalization range with out-of-range trend" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ s=3;
+  for(i=0;i<200;i++){
+    t=30.0*i/200.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    m=10.0+0.01*(g1+g2-1.0)*1.732+0.5*sin(6.283185307179586*t/40.0);
+    printf "%.6f %.6f 0.01\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <200-pt noise + 40 d trend LC> -ascii -oneline -LS 0.5 5.0 0.1 1 0
+(with 0.5-5 d search range, Log10_LS_Prob_1_0 must reflect in-range noise, > -5)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -LS 0.5 5.0 0.1 1 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+lsfap=$(awk -F'=' '/Log10_LS_Prob_1_0/{print $2+0; exit}' $testout)
+lsfap_ok=$(awk -v v="$lsfap" 'BEGIN{print (v > -5.0 && v <= 0.0)?1:0}')
+if (( $lsfap_ok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-LS GLS Log10_LS_Prob_1_0 = ${lsfap} (expected > -5.0 for noise plus an out-of-range 40 d trend)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
