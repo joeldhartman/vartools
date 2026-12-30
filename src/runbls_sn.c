@@ -4532,7 +4532,14 @@ void RunBLSCommand(ProgramData *p, _Bls *Bls, int lcnum, int lc_name_num, int th
       else {
 	Bls->nf_val[lcnum] = Bls->nf;
       }
-      Bls->df_val[lcnum] = ((1./Bls->minper_val[lcnum]) - (1./Bls->maxper_val[lcnum])) / (Bls->nf_val[lcnum] - 1);
+      /* The step size is in frequency, period or log(period), depending on how
+	 the spectrum is sampled */
+      if(Bls->freqsteptype == VARTOOLS_FREQSTEPTYPE_PERIOD)
+	Bls->df_val[lcnum] = (Bls->maxper_val[lcnum] - Bls->minper_val[lcnum]) / (Bls->nf_val[lcnum] - 1);
+      else if(Bls->freqsteptype == VARTOOLS_FREQSTEPTYPE_LOGPERIOD)
+	Bls->df_val[lcnum] = (log(Bls->maxper_val[lcnum]) - log(Bls->minper_val[lcnum])) / (Bls->nf_val[lcnum] - 1);
+      else
+	Bls->df_val[lcnum] = ((1./Bls->minper_val[lcnum]) - (1./Bls->maxper_val[lcnum])) / (Bls->nf_val[lcnum] - 1);
     } else if(Bls->isdf_specified == 1) {
       if(Bls->df_source == VARTOOLS_SOURCE_EVALEXPRESSION) {
 	Bls->df_val[lcnum] = EvaluateExpression(lc_name_num, lcnum, 0, Bls->df_expr);

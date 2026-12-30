@@ -7921,4 +7921,51 @@ EOF
 fi
 rm -rf $synlc $pgdir
 
+
+# -BLS stepP / steplogP: nf must produce nf trial periods (not a grid computed
+# from frequency units) and df must not be overwritten by the parser.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -BLS stepP and steplogP grids with nf and df" > /dev/stderr
+
+synlc=$(mktemp)
+pgdir=$(mktemp -d)
+awk 'BEGIN{
+  for(i=0;i<400;i++){
+    t=2459000.0+60.0*i/400.0;
+    ph=(t-2459001.7)/3.21; ph=ph-int(ph); if(ph>0.5)ph-=1;
+    m=10.0+((ph>-0.015 && ph<0.015)?0.01:0.0);
+    printf "%.6f %.6f 0.002\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <400-pt transit LC> -ascii -oneline -BLS q 0.01 0.1 1 10 nf 500 200 0 1 1 <pgdir> 0 0 stepP
+./vartools -i <400-pt transit LC> -ascii -oneline -BLS q 0.01 0.1 1 10 nf 500 200 0 1 1 <pgdir> 0 0 steplogP
+./vartools -i <400-pt transit LC> -ascii -oneline -BLS q 0.01 0.1 1 10 df 0.05 200 0 1 1 <pgdir> 0 0 stepP
+(nf 500 must produce ~500 rows; df 0.05 stepP must search ~181 periods and return a peak in [1,10])
+EOF
+
+rm -f $pgdir/*
+$VARTOOLS -i $synlc -ascii -oneline -BLS q 0.01 0.1 1 10 nf 500 200 0 1 1 $pgdir 0 0 stepP > $testout 2>/dev/null
+n_p=$(awk 'NR>1{n++} END{print n+0}' "$pgdir/$(basename $synlc).bls")
+rm -f $pgdir/*
+$VARTOOLS -i $synlc -ascii -oneline -BLS q 0.01 0.1 1 10 nf 500 200 0 1 1 $pgdir 0 0 steplogP > $testout 2>/dev/null
+n_lp=$(awk 'NR>1{n++} END{print n+0}' "$pgdir/$(basename $synlc).bls")
+rm -f $pgdir/*
+$VARTOOLS -i $synlc -ascii -oneline -BLS q 0.01 0.1 1 10 df 0.05 200 0 1 1 $pgdir 0 0 stepP > $testout 2>/dev/null
+n_df=$(awk 'NR>1{n++} END{print n+0}' "$pgdir/$(basename $synlc).bls" 2>/dev/null || echo 0)
+p_df=$(awk -F'=' '/BLS_Period_1_0/{print $2+0; exit}' $testout)
+
+stepok=$(awk -v np="$n_p" -v nlp="$n_lp" -v ndf="$n_df" -v pdf="$p_df" \
+    'BEGIN{ print (np>=499 && np<=501 && nlp>=499 && nlp<=501 && ndf>=179 && ndf<=182 && pdf>1.0 && pdf<10.0)?1:0 }')
+if (( $stepok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-BLS stepP/steplogP wrong grid: nf500 stepP=${n_p}, steplogP=${n_lp}, df0.05 stepP rows=${n_df} peak=${p_df}
+EOF
+    rm -rf $synlc $pgdir
+    exit 1
+fi
+rm -rf $synlc $pgdir
+
 rm -f $testc $testout $goodout
