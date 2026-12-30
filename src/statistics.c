@@ -677,7 +677,6 @@ type percentile_##type (int n, type *data, double pct) \
 { \
   int i, n1, n2; \
   double N_; \
-  double dN; \
   type temp; \
   type *data2; \
   \
@@ -689,9 +688,7 @@ type percentile_##type (int n, type *data, double pct) \
   memcpy(data2,data,n*sizeof(type)); \
   \
   \
-  dN = 1.0 / ((double) n); \
-  \
-  if(pct <= (dN/2.0)) { \
+  if(pct <= 0.) { \
     temp = data2[0]; \
     for(i = 1; i < n; i++) { \
       if(data[i] < temp) \
@@ -700,7 +697,7 @@ type percentile_##type (int n, type *data, double pct) \
     free(data2); \
     return temp; \
   } \
-  if(pct >= 100. - (dN/2.0)) { \
+  if(pct >= 100.) { \
     temp = data2[0]; \
     for(i = 1; i < n; i++) { \
       if(data2[i] > temp) \
@@ -710,7 +707,7 @@ type percentile_##type (int n, type *data, double pct) \
     return temp; \
   } \
   \
-  N_ = pct*((double) (n-1))/100. - dN/2.0; \
+  N_ = pct*((double) (n-1))/100.; \
   \
   n1 = floor((double) N_); \
   n2 = ceil((double) N_); \
@@ -745,15 +742,12 @@ type percentile_nocopy_##type (int n, type *data, double pct) \
 { \
   int i, n1, n2; \
   double N_; \
-  double dN; \
   type temp; \
   \
   if(n == 1) \
     return(data[0]); \
   \
-  dN = 1.0 / ((double) n); \
-  \
-  if(pct <= (dN/2.0)) { \
+  if(pct <= 0.) { \
     temp = data[0]; \
     for(i = 1; i < n; i++) { \
       if(data[i] < temp) \
@@ -761,7 +755,7 @@ type percentile_nocopy_##type (int n, type *data, double pct) \
     } \
     return temp; \
   } \
-  if(pct >= 100. - (dN/2.0)) { \
+  if(pct >= 100.) { \
     temp = data[0]; \
     for(i = 1; i < n; i++) { \
       if(data[i] > temp) \
@@ -770,7 +764,7 @@ type percentile_nocopy_##type (int n, type *data, double pct) \
     return temp; \
   } \
   \
-  N_ = pct*((double) (n-1))/100. - dN/2.0; \
+  N_ = pct*((double) (n-1))/100.; \
   \
   n1 = floor((double) N_); \
   n2 = ceil((double) N_); \

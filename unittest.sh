@@ -7622,4 +7622,45 @@ EOF
 fi
 rm -f $lc0 $lc12
 
+
+# percentiles: pct50 must equal median and pct(p) must be symmetric to
+# pct(100-p) without the -0.5/n rank shift.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing percentile median consistency and symmetry" > /dev/stderr
+
+synlc=$(mktemp)
+cat > $synlc <<EOF
+0.0 10.0 0.01
+1.0 12.0 0.01
+EOF
+
+cat > $testc <<EOF
+./vartools -i <2-pt LC: 10.0, 12.0> -ascii -oneline -stats mag median,pct25,pct50,pct75
+(pct50 must equal median = 11.0, pct25 = 10.5, pct75 = 11.5)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -stats mag median,pct25,pct50,pct75 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+med=$(awk -F'=' '/STATS_mag_MEDIAN_0/{print $2+0; exit}' $testout)
+p25=$(awk -F'=' '/STATS_mag_PCT25.00_0/{print $2+0; exit}' $testout)
+p50=$(awk -F'=' '/STATS_mag_PCT50.00_0/{print $2+0; exit}' $testout)
+p75=$(awk -F'=' '/STATS_mag_PCT75.00_0/{print $2+0; exit}' $testout)
+pctok=$(awk -v m="$med" -v p25="$p25" -v p50="$p50" -v p75="$p75" 'BEGIN{
+    dm=p50-m; if(dm<0)dm=-dm;
+    ds=(p25+p75)-(2.0*m); if(ds<0)ds=-ds;
+    print (dm < 1e-12 && ds < 1e-12)?1:0 }')
+if (( $pctok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+percentile inconsistent: median=${med}, pct25=${p25}, pct50=${p50}, pct75=${p75}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
 rm -f $testc $testout $goodout
