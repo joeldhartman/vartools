@@ -438,7 +438,7 @@ double jd2bjd(double jddiff, long tint, double ra, double dec, double epoch,
      relative to the center of the Earth */
     bodvcd_c ( 399, "RADII", 3, &n, abc); /* Radii of the earth */
     equatr = abc[0]; polar = abc[2]; f = (equatr - polar)/equatr;
-    georec_c(obslong, obslat, (obsalt/1000.), equatr, f, epos);
+    georec_c(obslong*M_PI/180., obslat*M_PI/180., (obsalt/1000.), equatr, f, epos);
     pxform_c("IAU_EARTH", "J2000", et, rotate);
     mxv_c(rotate, epos, jpos);
 
@@ -473,7 +473,7 @@ double bjd2jd(double bjddiff, long tint, double ra, double dec, double epoch,
   double jdoutdiffold, raorig, decorig, jdephem;
   int numiter;
 
-  int obs_x, obs_y, obs_z;
+  double obs_x, obs_y, obs_z;
 
   if(obs_coords_usexyz) {
     obs_x = obslat;
@@ -531,7 +531,7 @@ double bjd2jd(double bjddiff, long tint, double ra, double dec, double epoch,
        relative to the center of the Earth */
       bodvcd_c ( 399, "RADII", 3, &n, abc); /* Radii of the earth */
       equatr = abc[0]; polar = abc[2]; f = (equatr - polar)/equatr;
-      georec_c(obslong, obslat, (obsalt/1000.), equatr, f, epos);
+      georec_c(obslong*M_PI/180., obslat*M_PI/180., (obsalt/1000.), equatr, f, epos);
       pxform_c("IAU_EARTH", "J2000", et, rotate);
       mxv_c(rotate, epos, jpos);
 
