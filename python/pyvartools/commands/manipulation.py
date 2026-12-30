@@ -107,7 +107,8 @@ class rmsbin(VartoolsCommand):
     nbin : int
         Number of timescales (must equal ``len(bintimes)``).
     bintimes : list of float
-        Bin timescales (days) at which to compute the binned RMS.
+        Bin timescales (minutes, for times in days) at which to compute
+        the binned RMS.
     maskpoints : str, optional
         Name of a mask variable; points with ``maskvar ≤ 0`` are
         excluded.
@@ -173,7 +174,8 @@ class chi2bin(VartoolsCommand):
     nbin : int
         Number of timescales (must equal ``len(bintimes)``).
     bintimes : list of float
-        Bin timescales (days) at which to compute the binned χ².
+        Bin timescales (minutes, for times in days) at which to compute
+        the binned χ².
     maskpoints : str, optional
         Name of a mask variable; points with ``maskvar ≤ 0`` are
         excluded.
