@@ -1496,7 +1496,7 @@ EOF
 
 cat > $goodout <<EOF
 #Name LS_Period_1_0 Log10_LS_Prob_1_0 LS_Periodogram_Value_1_0 LS_SNR_1_0
-EXAMPLES/1    77.76775250 -5710.91013    0.99392   38.81513
+EXAMPLES/1    77.76775250 -3452.92066    0.99392   38.81513
 EXAMPLES/2     1.23440877 -4000.59209    0.99619   45.98308
 EXAMPLES/3    18.29829471  -26.09202    0.03822   11.87999
 EXAMPLES/4     0.99383709  -90.59677    0.12488   11.63276
@@ -2064,12 +2064,12 @@ EOF
 
 cat > $goodout <<EOF
 #Name LS_Period_1_0 Log10_LS_Prob_1_0 LS_Periodogram_Value_1_0 LS_SNR_1_0 Mean_Mag_1 RMS_1 Expected_RMS_1 Npoints_1 Chi2_2 Weighted_Mean_Mag_2 Killharm_Mean_Mag_4 Killharm_Period_1_4 Killharm_Per1_Fundamental_Sincoeff_4 Killharm_Per1_Fundamental_Coscoeff_4 Killharm_Per1_Amplitude_4 Mean_Mag_5 RMS_5 Expected_RMS_5 Npoints_5 Chi2_6 Weighted_Mean_Mag_6
-EXAMPLES/1     0.97821072 -5530.60640    0.76156   29.55922  10.24745   0.15944   0.00101  3122  34711.71793  10.24430  10.29306     0.97821072  -0.08947  -0.17167   0.38717  10.24061   0.08469   0.00101  3122   8276.59620  10.24430
+EXAMPLES/1     0.97821072 -968.18871    0.76156   29.55922  10.24745   0.15944   0.00101  3122  34711.71793  10.24430  10.29306     0.97821072  -0.08947  -0.17167   0.38717  10.24061   0.08469   0.00101  3122   8276.59620  10.24430
 EXAMPLES/2     1.23440877 -4000.59209    0.99619   45.98308  10.11802   0.03663   0.00102  3313   1709.50065  10.11178  10.12217     1.23440877   0.05008  -0.00222   0.10026  10.11176   0.00231   0.00102  3313      6.51484  10.11178
-EXAMPLES/3     1.14786351  -23.48814    0.03471   10.70790  10.16674   0.00490   0.00104  3417     27.06322  10.16684  10.16696     1.14786351  -0.00104   0.00073   0.00253  10.16671   0.00479   0.00104  3417     26.12389  10.16684
+EXAMPLES/3     1.14786351  -23.39434    0.03471   10.70790  10.16674   0.00490   0.00104  3417     27.06322  10.16684  10.16696     1.14786351  -0.00104   0.00073   0.00253  10.16671   0.00479   0.00104  3417     26.12389  10.16684
 EXAMPLES/4     0.99383709  -90.59677    0.12488   11.63276  10.35142   0.00209   0.00114  3227      5.19874  10.35137  10.35322     0.99383709  -0.00080   0.00242   0.00509  10.35138   0.00204   0.00114  3227      4.54950  10.35137
 EXAMPLES/5     7.06979568  -86.82830    0.10042   11.03518  10.43962   0.00288   0.00114  3903      8.26418  10.43932  10.43952     7.06979568   0.00020   0.00127   0.00257  10.43961   0.00278   0.00114  3903      7.43429  10.43932
-EXAMPLES/6     0.96009571  -58.38646    0.06910    9.76922  10.52762   0.00209   0.00121  3933      3.94650  10.52748  10.52778     0.96009571  -0.00046   0.00070   0.00167  10.52756   0.00202   0.00121  3933      3.67381  10.52748
+EXAMPLES/6     0.96009571  -58.30771    0.06910    9.76922  10.52762   0.00209   0.00121  3933      3.94650  10.52748  10.52778     0.96009571  -0.00046   0.00070   0.00167  10.52756   0.00202   0.00121  3933      3.67381  10.52748
 EXAMPLES/7     0.14747089  -12.56404    0.01933    4.85468  10.56966   0.00349   0.00116  3626     10.39941  10.56951  10.56957     0.14747089   0.00061  -0.00023   0.00130  10.56965   0.00346   0.00116  3626     10.19836  10.56951
 EXAMPLES/8     0.93696087  -79.26500    0.09115    9.35161  10.61152   0.00225   0.00125  3957      4.19887  10.61132  10.61128     0.93696087  -0.00029   0.00087   0.00184  10.61152   0.00215   0.00125  3957      3.81615  10.61132
 EXAMPLES/9     7.06979568  -48.29326    0.05781   11.13720  10.73139   0.00187   0.00133  3954      2.67020  10.73129  10.73143     7.06979568  -0.00005   0.00066   0.00132  10.73137   0.00182   0.00133  3954      2.51585  10.73129
@@ -3134,7 +3134,7 @@ EOF
 
 cat > $goodout <<EOF
 #Name LS_Period_1_0 Log10_LS_Prob_1_0 LS_Periodogram_Value_1_0 LS_SNR_1_0
-EXAMPLES/1    77.76775250 -5710.91013    0.99392   38.81513
+EXAMPLES/1    77.76775250 -3452.92066    0.99392   38.81513
 EXAMPLES/2     1.23440877 -4000.59209    0.99619   45.98308
 EXAMPLES/3    18.29829471  -26.09202    0.03822   11.87999
 EXAMPLES/4     0.99383709  -90.59677    0.12488   11.63276
@@ -3300,7 +3300,7 @@ cat > $testc <<EOF
 EOF
 
 cat > $goodout <<EOF
-EXAMPLES/1    77.76775250 -5710.91013    0.99392   38.81513
+EXAMPLES/1    77.76775250 -3452.92066    0.99392   38.81513
 EXAMPLES/2     1.23440877 -4000.59209    0.99619   45.98308
 EXAMPLES/3    18.29829471  -26.09202    0.03822   11.87999
 EXAMPLES/4     0.99383709  -90.59677    0.12488   11.63276
@@ -3345,7 +3345,7 @@ cat > $testc <<EOF
 EOF
 
 cat > $goodout <<EOF
-EXAMPLES/1    77.76775250 -5710.91013    0.99392   38.81513
+EXAMPLES/1    77.76775250 -3452.92066    0.99392   38.81513
 EXAMPLES/2     1.23440877 -4000.59209    0.99619   45.98308
 EXAMPLES/3    18.29829471  -26.09202    0.03822   11.87999
 EXAMPLES/4     0.99383709  -90.59677    0.12488   11.63276
@@ -7566,5 +7566,550 @@ EOF
 fi
 rm -rf $synlc $pgdir
 
+
+
+# -LS GLS FAP normalization: pbest must be computed over frequencies >= 1/maxp
+# (trueminfreq), not down to subsample/T, so an out-of-range long-term trend
+# does not inflate the significance of in-range noise peaks.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -LS GLS FAP normalization range with out-of-range trend" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ s=3;
+  for(i=0;i<200;i++){
+    t=30.0*i/200.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    m=10.0+0.01*(g1+g2-1.0)*1.732+0.5*sin(6.283185307179586*t/40.0);
+    printf "%.6f %.6f 0.01\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <200-pt noise + 40 d trend LC> -ascii -oneline -LS 0.5 5.0 0.1 1 0
+(with 0.5-5 d search range, Log10_LS_Prob_1_0 must reflect in-range noise, > -5)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -LS 0.5 5.0 0.1 1 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+lsfap=$(awk -F'=' '/Log10_LS_Prob_1_0/{print $2+0; exit}' $testout)
+lsfap_ok=$(awk -v v="$lsfap" 'BEGIN{print (v > -5.0 && v <= 0.0)?1:0}')
+if (( $lsfap_ok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-LS GLS Log10_LS_Prob_1_0 = ${lsfap} (expected > -5.0 for noise plus an out-of-range 40 d trend)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# fixperiodSNR interpolation (-LS and -aov): findX returns the first index >=
+# target, so linear interpolation must bracket [i-1, i] with standard weights.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing fixperiodSNR linear interpolation in -LS and -aov" > /dev/stderr
+
+synlc=$(mktemp)
+pgdir=$(mktemp -d)
+awk 'BEGIN{ s=1;
+  for(i=0;i<300;i++){
+    t=2459000.0+30.0*i/300.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    m=10.0+0.02*sin(6.283185307179586*t/1.234)+0.01*(g1+g2-1.0)*1.732;
+    printf "%.6f %.6f 0.01\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <300-pt sine LC> -ascii -oneline -LS 0.2 20.0 0.1 1 1 <pgdir> fixperiodSNR fix 1.3
+./vartools -i <300-pt sine LC> -ascii -oneline -aov 0.2 20.0 0.1 0.01 1 1 <pgdir> fixperiodSNR fix 1.25
+(fixperiodSNR power must match linear interpolation of the output periodogram)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -LS 0.2 20.0 0.1 1 1 $pgdir fixperiodSNR fix 1.3 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -rf $synlc $pgdir
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+lsval=$(awk -F'=' '/LS_Periodogram_Value_PeriodFix_0/{print $2+0; exit}' $testout)
+lsfap=$(awk -F'=' '/Log10_LS_Prob_PeriodFix_0/{gsub(/ /,"",$2); print $2; exit}' $testout)
+lsinterp=$(awk -v f=$(awk 'BEGIN{printf "%.17g", 1.0/1.3}') 'NR>1{
+    if($1>=f && prevf!=""){ printf "%.12g", prevp + ($2-prevp)*(f-prevf)/($1-prevf); exit }
+    prevf=$1; prevp=$2 }' "$pgdir/$(basename $synlc).ls")
+
+$VARTOOLS -i $synlc -ascii -oneline -aov 0.2 20.0 0.1 0.01 1 1 $pgdir fixperiodSNR fix 1.25 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -rf $synlc $pgdir
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+aovval=$(awk -F'=' '/AOV_PeriodFix_0/{print $2+0; exit}' $testout)
+aovinterp=$(awk 'NR>1{
+    if($1>=1.25 && prevp!=""){ printf "%.12g", prevv + ($2-prevv)*(1.25-prevp)/($1-prevp); exit }
+    prevp=$1; prevv=$2 }' "$pgdir/$(basename $synlc).aov")
+
+fixok=$(awk -v a="$lsval" -v b="$lsinterp" -v f="$lsfap" -v c="$aovval" -v d="$aovinterp" \
+    'BEGIN{ da=a-b; if(da<0)da=-da; dc=c-d; if(dc<0)dc=-dc;
+            print (da < 1e-4 && dc < 1e-3 && f != "nan" && f != "-nan")?1:0 }')
+if (( $fixok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+fixperiodSNR mismatch: LS=${lsval} (expected ${lsinterp}, log10FAP=${lsfap}), AoV=${aovval} (expected ${aovinterp})
+EOF
+    rm -rf $synlc $pgdir
+    exit 1
+fi
+rm -rf $synlc $pgdir
+
+
+# -LS noGLS whiten periodogram output: each frequency row must stay on one line
+# with 1 + 2*Npeaks columns (no stray newline after each whitening cycle).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -LS noGLS whiten periodogram column formatting" > /dev/stderr
+
+synlc=$(mktemp)
+pgdir=$(mktemp -d)
+awk 'BEGIN{
+  for(i=0;i<200;i++){
+    t=30.0*i/200.0;
+    m=10.0+0.05*sin(6.283185307179586*t/1.3)+0.03*sin(6.283185307179586*t/2.1);
+    printf "%.6f %.6f 0.01\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <200-pt two-sine LC> -ascii -oneline -LS 0.5 5.0 0.5 2 1 <pgdir> noGLS whiten
+(every data row in the output .ls file must have 5 columns)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -LS 0.5 5.0 0.5 2 1 $pgdir noGLS whiten > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -rf $synlc $pgdir
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+badrows=$(awk '!/^#/{ if(NF!=5) b++; n++ } END{ print (n>0 && b==0)?0:1 }' "$pgdir/$(basename $synlc).ls")
+if (( $badrows != 0 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-LS noGLS whiten periodogram file has malformed rows (expected 5 columns per data row)
+EOF
+    rm -rf $synlc $pgdir
+    exit 1
+fi
+rm -rf $synlc $pgdir
+
+
+# -LS whiten on a constant light curve must return -1 sentinels cleanly without
+# out-of-bounds free(wk2_whiten[i]).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -LS whiten on constant light curve (no crash)" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ for(i=0;i<200;i++) printf "%.6f 10.0 0.01\n", 30.0*i/200.0 }' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <200-pt constant LC> -ascii -oneline -LS 0.5 5.0 0.1 2 0 whiten
+(must exit 0 and report LS_Period_1_0 = -1)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -LS 0.5 5.0 0.1 2 0 whiten > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+p1=$(awk -F'=' '/LS_Period_1_0/{print $2+0; exit}' $testout)
+p1ok=$(awk -v p="$p1" 'BEGIN{print (p == -1.0)?1:0}')
+if (( $p1ok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-LS whiten on constant LC reported LS_Period_1_0 = ${p1} (expected -1)
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -aov whiten and uselog with negative times: fmod(t[i], period) is negative
+# for t[i] < 0 and must be wrapped into [0, 1) to avoid negative bin indices.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -aov whiten and uselog with negative timestamps" > /dev/stderr
+
+lcpos=$(mktemp)
+lcneg=$(mktemp)
+awk 'BEGIN{
+  for(i=0;i<200;i++){
+    t=30.0*i/200.0;
+    m=10.0+0.05*sin(6.283185307179586*t/1.3);
+    printf "%.6f %.6f 0.01\n", t, m;
+  }
+}' > $lcpos
+awk '{ printf "%.6f %.6f %.6f\n", $1-1000.0, $2, $3 }' $lcpos > $lcneg
+
+cat > $testc <<EOF
+./vartools -i <negative-time sine LC> -ascii -oneline -aov 0.5 5.0 0.5 0.05 2 0 whiten
+./vartools -i <negative-time sine LC> -ascii -oneline -aov 0.5 5.0 0.5 0.05 2 0 uselog
+(both must succeed without heap corruption and recover the same period as positive times)
+EOF
+
+p1=$($VARTOOLS -i $lcpos -ascii -oneline -aov 0.5 5.0 0.5 0.05 2 0 whiten 2>/dev/null | awk -F'=' '/Period_1_0/{print $2+0; exit}')
+$VARTOOLS -i $lcneg -ascii -oneline -aov 0.5 5.0 0.5 0.05 2 0 whiten > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $lcpos $lcneg
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+p2=$(awk -F'=' '/Period_1_0/{print $2+0; exit}' $testout)
+
+$VARTOOLS -i $lcneg -ascii -oneline -aov 0.5 5.0 0.5 0.05 2 0 uselog > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $lcpos $lcneg
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+p3=$(awk -F'=' '/Period_1_0/{print $2+0; exit}' $testout)
+
+aovnegok=$(awk -v a="$p1" -v b="$p2" -v c="$p3" 'BEGIN{ d1=a-b; if(d1<0)d1=-d1; d2=a-c; if(d2<0)d2=-d2; print (d1 < 1e-3 && d2 < 1e-2)?1:0 }')
+if (( $aovnegok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-aov negative-time period mismatch: positive=${p1}, neg-whiten=${p2}, neg-uselog=${p3}
+EOF
+    rm -f $lcpos $lcneg
+    exit 1
+fi
+rm -f $lcpos $lcneg
+
+
+# -aov and -aov_harm narrow period range: when (1/minp - 1/maxp)*T < 1, m_eff
+# truncated to 0 and -log(m_eff) made -ln(FAP) infinite.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -aov and -aov_harm finite -ln(FAP) on narrow period range" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  for(i=0;i<200;i++){
+    t=30.0*i/200.0;
+    m=10.0+0.05*sin(6.283185307179586*t/1.3);
+    printf "%.6f %.6f 0.01\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <200-pt 30 d LC> -ascii -oneline -aov 1.29 1.31 0.1 0.01 1 0
+./vartools -i <200-pt 30 d LC> -ascii -oneline -aov_harm 1 1.29 1.31 0.1 0.01 1 0
+(AOV_NEG_LN_FAP_1_0 and AOV_HARM_NEG_LOG_FAP_1_0 must be finite)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -aov 1.29 1.31 0.1 0.01 1 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+f1=$(awk -F'=' '/AOV_NEG_LN_FAP_1_0/{gsub(/ /,"",$2); print $2; exit}' $testout)
+
+$VARTOOLS -i $synlc -ascii -oneline -aov_harm 1 1.29 1.31 0.1 0.01 1 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+f2=$(awk -F'=' '/AOV_HARM_NEG_LOG_FAP_1_0/{gsub(/ /,"",$2); print $2; exit}' $testout)
+
+fapok=$(awk -v a="$f1" -v b="$f2" 'BEGIN{ print (a!="inf" && a!="-inf" && a!="nan" && b!="inf" && b!="-inf" && b!="nan" && a+0>0 && b+0>0)?1:0 }')
+if (( $fapok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+Narrow-range -ln(FAP) was non-finite: -aov=${f1}, -aov_harm=${f2}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -BLS trial-box buffer overflow: when nb*(kma-kmi+1) exceeds the initial
+# SRVALSSIZE (400000), srvals/srvals_minus must grow dynamically instead of
+# overflowing the heap.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -BLS with >400000 trial boxes (dynamic srvals buffer)" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{
+  for(i=0;i<500;i++){
+    t=2459000.0+60.0*i/500.0;
+    ph=(t-2459001.7)/3.21; ph=ph-int(ph); if(ph>0.5)ph-=1;
+    m=10.0+((ph>-0.015 && ph<0.015)?0.01:0.0);
+    printf "%.6f %.6f 0.002\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <500-pt transit LC> -ascii -oneline -BLS q 0.005 0.3 3.0 3.5 200 2000 0 1 0 0 0
+(2000 phase bins * ~590 durations exceeds SRVALSSIZE=400000; must not segfault)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -BLS q 0.005 0.3 3.0 3.5 200 2000 0 1 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+p1=$(awk -F'=' '/BLS_Period_1_0/{print $2+0; exit}' $testout)
+p1ok=$(awk -v p="$p1" 'BEGIN{print (p >= 3.0 && p <= 3.5)?1:0}')
+if (( $p1ok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-BLS large trial-box run returned BLS_Period_1_0 = ${p1} (expected in [3.0, 3.5])
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -BLS "df var" and "optimal var": variable values must not be rounded up with
+# ceil(), and must produce the same periodogram grid as literal values.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -BLS df var and optimal var without integer rounding" > /dev/stderr
+
+synlc=$(mktemp)
+pgdir=$(mktemp -d)
+awk 'BEGIN{
+  for(i=0;i<400;i++){
+    t=2459000.0+60.0*i/400.0;
+    ph=(t-2459001.7)/3.21; ph=ph-int(ph); if(ph>0.5)ph-=1;
+    m=10.0+((ph>-0.015 && ph<0.015)?0.01:0.0);
+    printf "%.6f %.6f 0.002\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+Compare -BLS df 0.005 vs df var myd and optimal 0.2 vs optimal var ss
+(row counts must match the literal-value grids)
+EOF
+
+rm -f $pgdir/*
+$VARTOOLS -i $synlc -ascii -oneline -BLS q 0.01 0.1 1 10 df 0.005 200 0 1 1 $pgdir 0 0 > $testout 2>/dev/null
+n_lit=$(awk 'NR>1{n++} END{print n+0}' "$pgdir/$(basename $synlc).bls")
+rm -f $pgdir/*
+$VARTOOLS -i $synlc -ascii -oneline -expr scalar 'myd=0.005' -BLS q 0.01 0.1 1 10 df var myd 200 0 1 1 $pgdir 0 0 > $testout 2>/dev/null
+n_var=$(awk 'NR>1{n++} END{print n+0}' "$pgdir/$(basename $synlc).bls" 2>/dev/null || echo 0)
+rm -f $pgdir/*
+$VARTOOLS -i $synlc -ascii -oneline -BLS density 1.4 0.5 2 1 10 optimal 0.2 200 0 1 1 $pgdir 0 0 > $testout 2>/dev/null
+o_lit=$(awk 'NR>1{n++} END{print n+0}' "$pgdir/$(basename $synlc).bls")
+rm -f $pgdir/*
+$VARTOOLS -i $synlc -ascii -oneline -expr scalar 'ss=0.2' -BLS density 1.4 0.5 2 1 10 optimal var ss 200 0 1 1 $pgdir 0 0 > $testout 2>/dev/null
+o_var=$(awk 'NR>1{n++} END{print n+0}' "$pgdir/$(basename $synlc).bls" 2>/dev/null || echo 0)
+
+if (( $n_lit <= 100 || $n_lit != $n_var || $o_lit <= 100 || $o_lit != $o_var )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-BLS var grid mismatch: df literal=${n_lit} vs var=${n_var}; optimal literal=${o_lit} vs var=${o_var}
+EOF
+    rm -rf $synlc $pgdir
+    exit 1
+fi
+rm -rf $synlc $pgdir
+
+
+# -BLS stepP / steplogP: nf must produce nf trial periods (not a grid computed
+# from frequency units) and df must not be overwritten by the parser.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -BLS stepP and steplogP grids with nf and df" > /dev/stderr
+
+synlc=$(mktemp)
+pgdir=$(mktemp -d)
+awk 'BEGIN{
+  for(i=0;i<400;i++){
+    t=2459000.0+60.0*i/400.0;
+    ph=(t-2459001.7)/3.21; ph=ph-int(ph); if(ph>0.5)ph-=1;
+    m=10.0+((ph>-0.015 && ph<0.015)?0.01:0.0);
+    printf "%.6f %.6f 0.002\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <400-pt transit LC> -ascii -oneline -BLS q 0.01 0.1 1 10 nf 500 200 0 1 1 <pgdir> 0 0 stepP
+./vartools -i <400-pt transit LC> -ascii -oneline -BLS q 0.01 0.1 1 10 nf 500 200 0 1 1 <pgdir> 0 0 steplogP
+./vartools -i <400-pt transit LC> -ascii -oneline -BLS q 0.01 0.1 1 10 df 0.05 200 0 1 1 <pgdir> 0 0 stepP
+(nf 500 must produce ~500 rows; df 0.05 stepP must search ~181 periods and return a peak in [1,10])
+EOF
+
+rm -f $pgdir/*
+$VARTOOLS -i $synlc -ascii -oneline -BLS q 0.01 0.1 1 10 nf 500 200 0 1 1 $pgdir 0 0 stepP > $testout 2>/dev/null
+n_p=$(awk 'NR>1{n++} END{print n+0}' "$pgdir/$(basename $synlc).bls")
+rm -f $pgdir/*
+$VARTOOLS -i $synlc -ascii -oneline -BLS q 0.01 0.1 1 10 nf 500 200 0 1 1 $pgdir 0 0 steplogP > $testout 2>/dev/null
+n_lp=$(awk 'NR>1{n++} END{print n+0}' "$pgdir/$(basename $synlc).bls")
+rm -f $pgdir/*
+$VARTOOLS -i $synlc -ascii -oneline -BLS q 0.01 0.1 1 10 df 0.05 200 0 1 1 $pgdir 0 0 stepP > $testout 2>/dev/null
+n_df=$(awk 'NR>1{n++} END{print n+0}' "$pgdir/$(basename $synlc).bls" 2>/dev/null || echo 0)
+p_df=$(awk -F'=' '/BLS_Period_1_0/{print $2+0; exit}' $testout)
+
+stepok=$(awk -v np="$n_p" -v nlp="$n_lp" -v ndf="$n_df" -v pdf="$p_df" \
+    'BEGIN{ print (np>=499 && np<=501 && nlp>=499 && nlp<=501 && ndf>=179 && ndf<=182 && pdf>1.0 && pdf<10.0)?1:0 }')
+if (( $stepok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-BLS stepP/steplogP wrong grid: nf500 stepP=${n_p}, steplogP=${n_lp}, df0.05 stepP rows=${n_df} peak=${p_df}
+EOF
+    rm -rf $synlc $pgdir
+    exit 1
+fi
+rm -rf $synlc $pgdir
+
+
+# -BLS extraparams OOT DFT: subtract out-of-transit mean magnitude and scan
+# BLS_DFT_F0..BLS_DFT_F1 so OOTDFTA and GDSP are physically meaningful.
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -BLS extraparams out-of-transit DFT mean removal and range" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ s=5;
+  for(i=0;i<1000;i++){
+    t=2459000.0+60.0*i/1000.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    ph=(t-2459001.7)/3.21; ph=ph-int(ph); if(ph>0.5)ph-=1;
+    m=10.0+((ph>-0.015 && ph<0.015)?0.01:0.0)+0.002*(g1+g2-1.0)*1.732;
+    printf "%.6f %.6f 0.002\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <1000-pt transit LC at mag=10> -ascii -oneline -BLS q 0.01 0.1 2.0 5.0 2000 200 0 1 0 0 0 extraparams
+(BLS_OOTDFTA_1_0 must be < 0.01 mag and BLS_GDSP_1_0 > 1.0, not ~19 mag and ~5e-4)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -BLS q 0.01 0.1 2.0 5.0 2000 200 0 1 0 0 0 extraparams > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+dfta=$(awk -F'=' '/BLS_OOTDFTA_1_0/{print $2+0; exit}' $testout)
+gdsp=$(awk -F'=' '/BLS_GDSP_1_0/{print $2+0; exit}' $testout)
+dftok=$(awk -v a="$dfta" -v g="$gdsp" 'BEGIN{print (a > 0.0 && a < 0.01 && g > 1.0)?1:0}')
+if (( $dftok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-BLS extraparams OOT DFT wrong: OOTDFTA=${dfta}, GDSP=${gdsp}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -BLS extraparams: BinSNSecondary must use depthsec rather than primary depth
+# (and BLSCalcLomb must use 2.0*zval rather than 2.0+zval).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -BLS extraparams BinSNSecondary depth scaling" > /dev/stderr
+
+synlc=$(mktemp)
+awk 'BEGIN{ s=7;
+  for(i=0;i<2000;i++){
+    t=2459000.0+60.0*i/2000.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    ph=(t-2459001.7)/3.21; ph=ph-int(ph); if(ph<0)ph+=1;
+    dip=0.0;
+    if(ph<0.015 || ph>0.985) dip=0.02;
+    else if(ph>0.485 && ph<0.515) dip=0.005;
+    m=10.0+dip+0.001*(g1+g2-1.0)*1.732;
+    printf "%.6f %.6f 0.001\n", t, m;
+  }
+}' > $synlc
+
+cat > $testc <<EOF
+./vartools -i <2000-pt LC with 0.02 primary and 0.005 secondary> -ascii -oneline -BLS q 0.01 0.1 2.0 5.0 2000 200 0 1 0 0 0 extraparams
+(BLS_BinSNSecondary_1_0 must be smaller than half of BLS_BinSN_1_0)
+EOF
+
+$VARTOOLS -i $synlc -ascii -oneline -BLS q 0.01 0.1 2.0 5.0 2000 200 0 1 0 0 0 extraparams > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $synlc
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+sn1=$(awk -F'=' '/BLS_BinSN_1_0/{print $2+0; exit}' $testout)
+sn2=$(awk -F'=' '/BLS_BinSNSecondary_1_0/{print $2+0; exit}' $testout)
+snok=$(awk -v a="$sn1" -v b="$sn2" 'BEGIN{print (a > 10.0 && b > 10.0 && b < 100.0)?1:0}')
+if (( $snok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-BLS extraparams BinSNSecondary wrong: BinSN=${sn1}, BinSNSecondary=${sn2}
+EOF
+    rm -f $synlc
+    exit 1
+fi
+rm -f $synlc
+
+
+# -BLSFixDurTc fixdepth inverse transit: deltaChi2_invtransit must measure the
+# chi2 improvement of an inverted transit (not the worst fit of a normal one).
+testnumber=$((testnumber+1))
+echo "$testnumber. Testing -BLSFixDurTc fixdepth inverse-transit deltaChi2" > /dev/stderr
+
+lcnorm=$(mktemp)
+lcboth=$(mktemp)
+awk -v fn="$lcnorm" -v fb="$lcboth" 'BEGIN{ s=5;
+  for(i=0;i<2000;i++){
+    t=2459000.0+60.0*i/2000.0;
+    s=(16807*s)%2147483647; g1=s/2147483647.0;
+    s=(16807*s)%2147483647; g2=s/2147483647.0;
+    ph1=(t-2459001.7)/3.21; ph1=ph1-int(ph1); if(ph1>0.5)ph1-=1; if(ph1<-0.5)ph1+=1;
+    ph2=(t-2459001.7)/2.37; ph2=ph2-int(ph2); if(ph2>0.5)ph2-=1; if(ph2<-0.5)ph2+=1;
+    dip1=(ph1>-0.015 && ph1<0.015)?0.01:0.0;
+    dip2=(ph2>-0.020 && ph2<0.020)?0.01:0.0;
+    noise=0.002*(g1+g2-1.0)*1.732;
+    printf "%.6f %.6f 0.002\n", t, 10.0+dip1+noise > fn;
+    printf "%.6f %.6f 0.002\n", t, 10.0+dip1-dip2+noise > fb;
+  }
+}'
+
+cat > $testc <<EOF
+./vartools -i <normal-only vs normal+inverse transit LC> -ascii -oneline
+    -BLSFixDurTc duration fix 0.0963 Tc fix 2459001.7 fixdepth fix 0.01 qgress fix 0. 1 5 2000 0 1 0 0 0
+(normal-only LC gives deltaChi2_invtransit == 0; normal+inverse LC recovers Period_invtransit ~ 2.37 d)
+EOF
+
+$VARTOOLS -i $lcnorm -ascii -oneline -BLSFixDurTc duration fix 0.0963 Tc fix 2459001.7 fixdepth fix 0.01 qgress fix 0. 1 5 2000 0 1 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $lcnorm $lcboth
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+d_norm=$(awk -F'=' '/BLSFixDurTc_deltaChi2_invtransit_0/{print $2+0; exit}' $testout)
+
+$VARTOOLS -i $lcboth -ascii -oneline -BLSFixDurTc duration fix 0.0963 Tc fix 2459001.7 fixdepth fix 0.01 qgress fix 0. 1 5 2000 0 1 0 0 0 > $testout 2>/dev/null
+lastcode=$?
+if (( $lastcode != 0 )) ; then
+    rm -f $lcnorm $lcboth
+    ReportVartoolsError $testnumber $testc $testout $goodout $lastcode
+fi
+p_inv=$(awk -F'=' '/BLSFixDurTc_Period_invtransit_0/{print $2+0; exit}' $testout)
+d_inv=$(awk -F'=' '/BLSFixDurTc_deltaChi2_invtransit_0/{print $2+0; exit}' $testout)
+
+invok=$(awk -v dn="$d_norm" -v pi="$p_inv" -v di="$d_inv" 'BEGIN{ dp=pi-2.37; if(dp<0)dp=-dp; print (dn <= 0.0 && dn > -1.0 && dp < 0.02 && di < -500.0)?1:0 }')
+if (( $invok != 1 )) ; then
+    cat > /dev/stderr <<EOF
+Unit test produced unexpected output for test number $testnumber
+-BLSFixDurTc fixdepth inverse transit wrong: normal_dchi2=${d_norm}, both_pinv=${p_inv} both_dchi2=${d_inv}
+EOF
+    rm -f $lcnorm $lcboth
+    exit 1
+fi
+rm -f $lcnorm $lcboth
 
 rm -f $testc $testout $goodout

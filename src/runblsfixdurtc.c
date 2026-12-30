@@ -194,6 +194,7 @@ int eeblsfixdurtc(int n_in, double *t_in, double *x_in, double *e_in, double *u,
   double sumweights, phb1, phb2;
   double tot, rnbtot, *weight, sr_minus;
   double rn, s,t1,f0,p0,ph,ph2,pow,rn1,rn3,s3,rn4,rn5;
+  double modval, sinv;
   double kkmi, kk, allave, allstddev, allave_minus, allstddev_minus, *qtran_array, *depth_array, minbest, qf;
   double *sr_ave, *binned_sr_ave, *binned_sr_sig;
   double *medfiltspec = NULL;      /* per-frequency median-filter S/N spectrum (medsn) */
@@ -369,6 +370,7 @@ the periodogram, and then search it for peaks    *
       */
 
       s = 0.0;
+      sinv = 0.0;
       qf = inputdur/p0;
       k = 0;
       kk = 0.;
@@ -401,20 +403,23 @@ the periodogram, and then search it for peaks    *
 	    ph -= floor(ph);
 	    if(ph < qf) {
 	      if(ph >= phb1 && ph <= phb2) {
-		s += weight[i]*((v[i]*v[i]) - (v[i]-inputdepth)*(v[i]-inputdepth));
+		modval = inputdepth;
 	      } else if(ph < phb1) {
-		s += weight[i]*((v[i]*v[i]) - (v[i]-ph*inputdepth/qf/inputqgress)*(v[i]-ph*inputdepth/qf/inputqgress));
+		modval = ph*inputdepth/qf/inputqgress;
 	      }
 	      else {
-		s += weight[i]*((v[i]*v[i]) - (v[i]-(qf-ph)*inputdepth/qf/inputqgress)*(v[i]-(qf-ph)*inputdepth/qf/inputqgress));
+		modval = (qf-ph)*inputdepth/qf/inputqgress;
 	      }
+	      s += weight[i]*((v[i]*v[i]) - (v[i]-modval)*(v[i]-modval));
+	      /* improvement for an inverse transit of the same shape and depth */
+	      sinv += weight[i]*((v[i]*v[i]) - (v[i]+modval)*(v[i]+modval));
 	      k++;
 	      kk += weight[i];
 	    }
 	  }
 	rn1 = (double) kk;
 	pow = s;
-	if(pow < 0) pow=-pow;
+	if(sinv > 0.) powerminus = sinv;
       }
       if(s > 0.)
 	{
@@ -424,7 +429,7 @@ the periodogram, and then search it for peaks    *
 	      rn3 = rn1;
 	    }
 	}
-      else if(s < 0.)
+      else if(s < 0. && !fixdepth)
 	{
 	  if(pow >= powerminus)
 	    {

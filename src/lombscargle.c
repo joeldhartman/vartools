@@ -49,22 +49,15 @@ void LS_getfixedperiodSNR(double *f, double *p, int N, double ave, double rms, d
   double fin;
 
   fin = 1./Pin;
+  /* findX returns the index of the first element with f[i] >= fin, so fin
+     lies between f[i-1] and f[i] */
   i = findX(f, fin, 0, N);
-  if(i > 0 && i < N - 1)
-    {
-      (*peak) = (p[i]*(fin - f[i]) + p[i+1]*(f[i+1] - fin))/(f[i+1] - f[i]);
-    }
-  else if(i == 0)
-    {
-      if(fin > f[0])
-	{
-	  (*peak) = (p[i]*(fin - f[i]) + p[i+1]*(f[i+1] - fin))/(f[i+1] - f[i]);
-	}
-      else
-	(*peak) = p[0];
-    }
-  else if(i == N)
-    (*peak) = p[N];
+  if(i <= 0)
+    (*peak) = p[0];
+  else if(i >= N)
+    (*peak) = p[N-1];
+  else
+    (*peak) = (p[i-1]*(f[i] - fin) + p[i]*(fin - f[i-1]))/(f[i] - f[i-1]);
   (*SNR) = ((*peak) - ave)/rms;
 }
 
@@ -557,7 +550,7 @@ void Lombscargle (int N_in, double *t_in, double *mag_in, double *sig_in, double
 	  bootstrapdist[i] = -1.;
 	  for(k=0;k<nout;k++)
 	    {
-	      if(wk1[k] >= minfreq)
+	      if(wk1[k] >= trueminfreq)
 		{
 		  if(wk2[k] > bootstrapdist[i]) bootstrapdist[i] = wk2[k];
 		}
@@ -595,7 +588,7 @@ void Lombscargle (int N_in, double *t_in, double *mag_in, double *sig_in, double
 	pbest = -1.;
 	for(i=0;i<nout;i++)
 	  {
-	    if(wk1[i] >= minfreq)
+	    if(wk1[i] >= trueminfreq)
 	      {
 		if(wk2[i] > pbest) pbest = wk2[i];
 	      }
@@ -945,7 +938,7 @@ void Lombscargle (int N_in, double *t_in, double *mag_in, double *sig_in, double
 	  bootstrapdist[i] = -1.;
 	  for(k=0;k<nout;k++)
 	    {
-	      if(wk1[k] >= minfreq)
+	      if(wk1[k] >= trueminfreq)
 		{
 		  if(wk2_whiten[0][k] > bootstrapdist[i]) bootstrapdist[i] = wk2_whiten[0][k];
 		}
@@ -994,7 +987,7 @@ void Lombscargle (int N_in, double *t_in, double *mag_in, double *sig_in, double
 	pbest_whiten[0] = -1.;
 	for(i=0;i<nout;i++)
 	  {
-	    if(wk1[i] >= minfreq)
+	    if(wk1[i] >= trueminfreq)
 	      {
 		if(wk2_whiten[0][i] > pbest_whiten[0]) pbest_whiten[0] = wk2_whiten[0][i];
 	      }
@@ -1008,9 +1001,9 @@ void Lombscargle (int N_in, double *t_in, double *mag_in, double *sig_in, double
 	      peaks[j] = -1.;
 	      probs[j] = -1.;
 	      SNR[j] = -1.;
-	      free(wk2_whiten[i]);
 	    }
-	  free(wk2_whiten[i]);
+	  for(j=0;j<=Npeaks;j++)
+	    free(wk2_whiten[j]);
 	  free(wk1);
 	  free(wk2_whiten);
 	  free(t_cpy);
@@ -1069,7 +1062,7 @@ void Lombscargle (int N_in, double *t_in, double *mag_in, double *sig_in, double
 	    pbest_whiten[peakiter+1] = -1.;
 	    for(i=0;i<nout;i++)
 	      {
-		if(wk1[i] >= minfreq)
+		if(wk1[i] >= trueminfreq)
 		  {
 		    if(wk2_whiten[peakiter+1][i] > pbest_whiten[peakiter+1]) pbest_whiten[peakiter+1] = wk2_whiten[peakiter+1][i];
 		  }
@@ -1227,7 +1220,7 @@ void Lombscargle (int N_in, double *t_in, double *mag_in, double *sig_in, double
 			    }
 			  }
 
-			  fprintf(outf," %.17g %.17g\n",wk2_whiten[j][i],tmpprob);
+			  fprintf(outf," %.17g %.17g",wk2_whiten[j][i],tmpprob);
 			}
 			fprintf(outf,"\n");
 		      }

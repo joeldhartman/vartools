@@ -120,6 +120,8 @@ void whitenlc_aov(int size, double *t, double *mag, double period, _HistType *h)
       if(!isnan(mag[i]))
 	{
 	  X = fmod(t[i], period) / period ;
+	  if(X < 0.) X += 1.;
+	  if(X >= 1.) X = 0.;
 	  index = (int)(h->HIST_SIZE * X) ;
 	  Y = mag[i] ;
 	  h->histN[index]++ ;
@@ -135,6 +137,8 @@ void whitenlc_aov(int size, double *t, double *mag, double period, _HistType *h)
       if(!isnan(mag[i]))
 	{
 	  X = fmod(t[i], period) / period ;
+	  if(X < 0.) X += 1.;
+	  if(X >= 1.) X = 0.;
 	  index = (int)(h->HIST_SIZE * X) ;
 	  mag[i] -= h->histD[index];
 	}
@@ -165,6 +169,8 @@ double TestPeriod(int size, double *t, double *mag, double period, int uselog, _
       if(!isnan(mag[i]))
 	{
 	  X = fmod(t[i], period) / period ;
+	  if(X < 0.) X += 1.;
+	  if(X >= 1.) X = 0.;
 	  index = (int)(h->HIST_SIZE * X) ;
 	  Y = mag[i] ;
 	  h->histN[index]++ ;
@@ -428,6 +434,8 @@ void AOVPeriodogram(int size, double *t, double *mag, int Nperiod, double *perio
 	  if(!isnan(mag[i]))
 	    {
 	      X = fmod(t[i], period) / period ;
+	      if(X < 0.) X += 1.;
+	      if(X >= 1.) X = 0.;
 	      index = (int)(h->HIST_SIZE * X) ;
 	      Y = mag[i] ;
 	      h->histN[index]++ ;
@@ -780,6 +788,7 @@ void findPeaks_aov(double *t_, double *mag_, double *sig_, int N, double *perpea
   if(subsample > 1.)
     m_eff = (int) ((double) m_eff / subsample);
 
+  if(m_eff < 1) m_eff = 1;
   negln_m_eff = -log((double) m_eff);
 
   if(!size_periodogram && !whiten)

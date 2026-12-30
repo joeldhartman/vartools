@@ -10322,11 +10322,9 @@ void parsecommandline(int argc, char **argv, ProgramData *p, Command **cptr)
 	  if(i < argc) {
 	    if(!strcmp(argv[i],"stepP")) {
 	      c[cn].Bls->freqsteptype = VARTOOLS_FREQSTEPTYPE_PERIOD;
-	      c[cn].Bls->df = (c[cn].Bls->maxper - c[cn].Bls->minper)/ (c[cn].Bls->nf - 1);
 	    }
 	    else if(!strcmp(argv[i],"steplogP")) {
 	      c[cn].Bls->freqsteptype = VARTOOLS_FREQSTEPTYPE_LOGPERIOD;
-	      c[cn].Bls->df = (log(c[cn].Bls->maxper) - log(c[cn].Bls->minper))/ (c[cn].Bls->nf - 1);
 	    }
 	    else
 	      i--;

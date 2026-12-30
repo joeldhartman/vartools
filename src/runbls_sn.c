@@ -631,7 +631,7 @@ double BLSCalcLomb(double *t, double *m, double *sig, double *freq, int len, int
     expy = -(ngood - 3)*log10((1.0 + (2.0*zval)/(ngood - 3)))/2.0;
     outprob = effm + expy;
     if(outprob > -2.0) {
-      expy = pow(((1.0 + (2.0+zval)/(ngood - 3))),(-(ngood-3)/2.0));
+      expy = pow(((1.0 + (2.0*zval)/(ngood - 3))),(-(ngood-3)/2.0));
       outprob = 1.0 - pow(1.0-expy,fn);
       outprob = log10(outprob);
     }
@@ -1252,7 +1252,20 @@ void GetExtraBLSParameters2(int n, double *t, double *mag, double *sig, double P
 
   lombsig = BLSCalcLomb(ottime, otmagn, otsig, otfreqs, N_ot, BLS_N_OTFREQS);
 
-  BLSCalcFDFT(BLS_DFT_F0, BLS_DFT_F0, n, otphase, otmagn, otweight, N_ot, 
+  /* Remove the mean out-of-transit magnitude, otherwise it leaks into the
+     low-frequency DFT amplitudes */
+  tmp = 0.; tmp2 = 0.;
+  for(i=0; i < N_ot; i++) {
+    tmp += otweight[i]*otmagn[i];
+    tmp2 += otweight[i];
+  }
+  if(tmp2 > 0.) {
+    for(i=0; i < N_ot; i++) {
+      otmagn[i] -= tmp/tmp2;
+    }
+  }
+
+  BLSCalcFDFT(BLS_DFT_F0, BLS_DFT_F1, n, otphase, otmagn, otweight, N_ot, 
 	      &otfreqsdft, 
 	      &dftampl, NULL, NULL);
   
@@ -1431,7 +1444,7 @@ void GetExtraBLSParameters2(int n, double *t, double *mag, double *sig, double P
     }
 
   if(binval1 > 0 && binval1 != binval2*binval2) {
-    Bls->binsignaltonoise_sec[lcnum][peaknum] = depth/sqrt(binval1/j - (binval2*binval2/j/j));
+    Bls->binsignaltonoise_sec[lcnum][peaknum] = depthsec/sqrt(binval1/j - (binval2*binval2/j/j));
   } else {
     Bls->binsignaltonoise_sec[lcnum][peaknum] = -1.0;
   }
@@ -1675,9 +1688,11 @@ int eebls(int n_in, double *t_in, double *x_in, double *e_in, double *u, double 
 #ifdef PARALLEL
   int firsttime = 0;
   double *srvals = NULL, *srvals_minus = NULL;
+  int size_srvals = 0;
 #else
   static int firsttime = 0;
   static double *srvals, *srvals_minus;
+  static int size_srvals = 0;
 #endif
   int minbin = 5;
   int nbmax, nbtot;
@@ -1820,6 +1835,7 @@ int eebls(int n_in, double *t_in, double *x_in, double *e_in, double *u, double 
       if((srvals = (double *) malloc(SRVALSSIZE * sizeof(double))) == NULL ||
 	 (srvals_minus = (double *) malloc(SRVALSSIZE * sizeof(double))) == NULL)
 	vt_error(ERR_MEMALLOC);
+      size_srvals = SRVALSSIZE;
       firsttime = 1;
     }
 
@@ -2053,6 +2069,14 @@ the periodogram, and then search it for peaks    *
       powerminus = 0.;
       nsrvals = 0;
       nsrvals_minus = 0;
+      /* Up to nb*(kma-kmi+1) trial boxes are stored for this period */
+      if(!nobinnedrms && nb*(kma-kmi+1) > size_srvals)
+	{
+	  size_srvals = nb*(kma-kmi+1);
+	  if((srvals = (double *) realloc(srvals, size_srvals * sizeof(double))) == NULL ||
+	     (srvals_minus = (double *) realloc(srvals_minus, size_srvals * sizeof(double))) == NULL)
+	    vt_error(ERR_MEMALLOC);
+	}
       for(i=0;i<nb;i++)
 	{
 	  s = 0.;
@@ -3004,10 +3028,12 @@ int eebls_rad(int n_in, double *t_in, double *x_in, double *e_in, double *u, dou
   int firsttime =0;
   double *srvals = NULL;
   double *srvals_minus = NULL;
+  int size_srvals = 0;
 #else
   static int firsttime=0;
   static double *srvals;
   static double *srvals_minus;
+  static int size_srvals = 0;
 #endif
   int minbin = 5;
   int nbmax, nbtot;
@@ -3149,6 +3175,7 @@ int eebls_rad(int n_in, double *t_in, double *x_in, double *e_in, double *u, dou
       if((srvals = (double *) malloc(SRVALSSIZE * sizeof(double))) == NULL ||
 	 (srvals_minus = (double *) malloc(SRVALSSIZE * sizeof(double))) == NULL)
 	vt_error(ERR_MEMALLOC);
+      size_srvals = SRVALSSIZE;
       firsttime = 1;
     }
 
@@ -3383,6 +3410,14 @@ the periodogram, and then search it for peaks    *
       powerminus = 0.;
       nsrvals = 0;
       nsrvals_minus = 0;
+      /* Up to nb*(kma-kmi+1) trial boxes are stored for this period */
+      if(!nobinnedrms && nb*(kma-kmi+1) > size_srvals)
+	{
+	  size_srvals = nb*(kma-kmi+1);
+	  if((srvals = (double *) realloc(srvals, size_srvals * sizeof(double))) == NULL ||
+	     (srvals_minus = (double *) realloc(srvals_minus, size_srvals * sizeof(double))) == NULL)
+	    vt_error(ERR_MEMALLOC);
+	}
       for(i=0;i<nb;i++)
 	{
 	  s = 0.;
@@ -4510,13 +4545,20 @@ void RunBLSCommand(ProgramData *p, _Bls *Bls, int lcnum, int lc_name_num, int th
       else {
 	Bls->nf_val[lcnum] = Bls->nf;
       }
-      Bls->df_val[lcnum] = ((1./Bls->minper_val[lcnum]) - (1./Bls->maxper_val[lcnum])) / (Bls->nf_val[lcnum] - 1);
+      /* The step size is in frequency, period or log(period), depending on how
+	 the spectrum is sampled */
+      if(Bls->freqsteptype == VARTOOLS_FREQSTEPTYPE_PERIOD)
+	Bls->df_val[lcnum] = (Bls->maxper_val[lcnum] - Bls->minper_val[lcnum]) / (Bls->nf_val[lcnum] - 1);
+      else if(Bls->freqsteptype == VARTOOLS_FREQSTEPTYPE_LOGPERIOD)
+	Bls->df_val[lcnum] = (log(Bls->maxper_val[lcnum]) - log(Bls->minper_val[lcnum])) / (Bls->nf_val[lcnum] - 1);
+      else
+	Bls->df_val[lcnum] = ((1./Bls->minper_val[lcnum]) - (1./Bls->maxper_val[lcnum])) / (Bls->nf_val[lcnum] - 1);
     } else if(Bls->isdf_specified == 1) {
       if(Bls->df_source == VARTOOLS_SOURCE_EVALEXPRESSION) {
 	Bls->df_val[lcnum] = EvaluateExpression(lc_name_num, lcnum, 0, Bls->df_expr);
       } 
       else if(Bls->df_source == VARTOOLS_SOURCE_EXISTINGVARIABLE) {
-	Bls->df_val[lcnum] = ceil(EvaluateVariable_Double(lc_name_num, lcnum, 0, Bls->df_var));
+	Bls->df_val[lcnum] = EvaluateVariable_Double(lc_name_num, lcnum, 0, Bls->df_var);
       }
       else {
 	Bls->df_val[lcnum] = Bls->df;
@@ -4528,7 +4570,7 @@ void RunBLSCommand(ProgramData *p, _Bls *Bls, int lcnum, int lc_name_num, int th
 	Bls->subsample_val[lcnum] = EvaluateExpression(lc_name_num, lcnum, 0, Bls->subsample_expr);
       } 
       else if(Bls->subsample_source == VARTOOLS_SOURCE_EXISTINGVARIABLE) {
-	Bls->subsample_val[lcnum] = ceil(EvaluateVariable_Double(lc_name_num, lcnum, 0, Bls->subsample_var));
+	Bls->subsample_val[lcnum] = EvaluateVariable_Double(lc_name_num, lcnum, 0, Bls->subsample_var);
       }
       else {
 	Bls->subsample_val[lcnum] = Bls->subsample;
